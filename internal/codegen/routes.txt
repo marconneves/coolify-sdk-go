@@ -1,0 +1,411 @@
+# operationId                                          package        receiver               method                          [type-prefix]
+# package "hand" = implemented by hand (kept for backward compatibility); the
+# method column then names the hand-written method. Every operation of the
+# OpenAPI document must be listed here: the generator fails otherwise.
+
+# ---- Applications
+list-applications                                      hand           ApplicationInstance    List
+get-application-by-uuid                                hand           ApplicationInstance    Get
+delete-application-by-uuid                             hand           ApplicationInstance    Delete
+update-application-by-uuid                             hand           ApplicationInstance    Update
+start-application-by-uuid                              hand           ApplicationInstance    Start
+stop-application-by-uuid                               hand           ApplicationInstance    Stop
+restart-application-by-uuid                            hand           ApplicationInstance    Restart
+create-dockerimage-application                         hand           ApplicationInstance    CreateDockerImage
+list-envs-by-application-uuid                          hand           ApplicationInstance    ListEnvs
+create-env-by-application-uuid                         hand           ApplicationInstance    CreateEnv
+update-env-by-application-uuid                         hand           ApplicationInstance    UpdateEnv
+update-envs-by-application-uuid                        hand           ApplicationInstance    UpdateEnvsBulk
+delete-env-by-application-uuid                         hand           ApplicationInstance    DeleteEnv
+create-public-application                              application    ApplicationInstance    CreatePublic
+create-private-github-app-application                  application    ApplicationInstance    CreatePrivateGithubApp
+create-private-gitea-app-application                   application    ApplicationInstance    CreatePrivateGiteaApp
+create-private-deploy-key-application                  application    ApplicationInstance    CreatePrivateDeployKey
+create-dockerfile-application                          application    ApplicationInstance    CreateDockerfile
+get-application-logs-by-uuid                           application    ApplicationInstance    Logs
+move-application-by-uuid                               application    ApplicationInstance    Move
+migrate-application-by-uuid                            application    ApplicationInstance    Migrate
+clone-application-by-uuid                              application    ApplicationInstance    Clone
+list-application-rollback-images                       application    ApplicationInstance    ListRollbackImages
+rollback-application-by-uuid                           application    ApplicationInstance    Rollback
+list-application-destinations                          application    ApplicationInstance    ListDestinations
+add-application-destination                            application    ApplicationInstance    AddDestination
+remove-application-destination                         application    ApplicationInstance    RemoveDestination
+list-preview-deployments-by-application-uuid           application    ApplicationInstance    ListPreviews
+create-preview-deployment-by-application-uuid          application    ApplicationInstance    CreatePreview
+get-preview-deployment-by-pull-request-id              application    ApplicationInstance    GetPreview
+delete-preview-deployment-by-pull-request-id           application    ApplicationInstance    DeletePreview
+update-preview-domains-by-pull-request-id              application    ApplicationInstance    UpdatePreviewDomains
+get-preview-application-logs-by-pull-request-id        application    ApplicationInstance    PreviewLogs
+list-storages-by-application-uuid                      application    ApplicationInstance    ListStorages
+create-storage-by-application-uuid                     application    ApplicationInstance    CreateStorage
+update-storage-by-application-uuid                     application    ApplicationInstance    UpdateStorage
+delete-storage-by-application-uuid                     application    ApplicationInstance    DeleteStorage
+set-application-storage-backup-schedule                application    ApplicationInstance    SetStorageBackupSchedule
+delete-application-storage-backup-schedule             application    ApplicationInstance    DeleteStorageBackupSchedule
+list-application-storage-backup-executions             application    ApplicationInstance    ListStorageBackupExecutions
+run-application-storage-backup                         application    ApplicationInstance    RunStorageBackup
+list-tags-by-application-uuid                          application    ApplicationInstance    ListTags
+create-tag-by-application-uuid                         application    ApplicationInstance    CreateTag
+delete-tag-by-application-uuid                         application    ApplicationInstance    DeleteTag
+list-scheduled-tasks-by-application-uuid               application    ApplicationInstance    ListScheduledTasks
+create-scheduled-task-by-application-uuid              application    ApplicationInstance    CreateScheduledTask
+update-scheduled-task-by-application-uuid              application    ApplicationInstance    UpdateScheduledTask
+delete-scheduled-task-by-application-uuid              application    ApplicationInstance    DeleteScheduledTask
+list-scheduled-task-executions-by-application-uuid     application    ApplicationInstance    ListScheduledTaskExecutions
+execute-scheduled-task-by-application-uuid             application    ApplicationInstance    ExecuteScheduledTask
+get-application-dns                                    application    ApplicationInstance    GetDNS
+create-application-dns-record                          application    ApplicationInstance    CreateDNSRecord
+replace-application-dns-record                         application    ApplicationInstance    ReplaceDNSRecord
+release-application-dns-record                         application    ApplicationInstance    ReleaseDNSRecord
+get-application-vulnerabilities                        application    ApplicationInstance    Vulnerabilities
+configure-application-secret-manager                   application    ApplicationInstance    ConfigureSecretManager
+
+# ---- Databases
+list-databases                                         hand           DatabaseInstance       List
+get-database-by-uuid                                   hand           DatabaseInstance       Get
+delete-database-by-uuid                                hand           DatabaseInstance       Delete
+update-database-by-uuid                                hand           DatabaseInstance       Update
+start-database-by-uuid                                 hand           DatabaseInstance       Start
+stop-database-by-uuid                                  hand           DatabaseInstance       Stop
+restart-database-by-uuid                               hand           DatabaseInstance       Restart
+create-database-postgresql                             hand           DatabaseInstance       CreatePostgreSQL
+create-database-redis                                  hand           DatabaseInstance       CreateRedis
+create-database-mysql                                  hand           DatabaseInstance       CreateMySQL
+create-database-mariadb                                hand           DatabaseInstance       CreateMariaDB
+create-database-clickhouse                             database       DatabaseInstance       CreateClickhouse
+create-database-dragonfly                              database       DatabaseInstance       CreateDragonfly
+create-database-keydb                                  database       DatabaseInstance       CreateKeyDB
+create-database-mongodb                                database       DatabaseInstance       CreateMongoDB
+create-database-sqlite                                 database       DatabaseInstance       CreateSQLite
+get-database-logs-by-uuid                              database       DatabaseInstance       Logs
+move-database-by-uuid                                  database       DatabaseInstance       Move
+migrate-database-by-uuid                               database       DatabaseInstance       Migrate
+clone-database-by-uuid                                 database       DatabaseInstance       Clone
+get-database-backups-by-uuid                           database       DatabaseInstance       ListBackups
+create-database-backup                                 database       DatabaseInstance       CreateBackup
+update-database-backup                                 database       DatabaseInstance       UpdateBackup
+delete-backup-configuration-by-uuid                    database       DatabaseInstance       DeleteBackup
+list-backup-executions                                 database       DatabaseInstance       ListBackupExecutions
+delete-backup-execution-by-uuid                        database       DatabaseInstance       DeleteBackupExecution
+upload-database-import                                 hand           DatabaseInstance       UploadImport
+create-database-import                                 database       DatabaseInstance       CreateImport
+get-database-import                                    database       DatabaseInstance       GetImport
+list-envs-by-database-uuid                             database       DatabaseInstance       ListEnvs
+create-env-by-database-uuid                            database       DatabaseInstance       CreateEnv
+update-env-by-database-uuid                            database       DatabaseInstance       UpdateEnv
+update-envs-by-database-uuid                           database       DatabaseInstance       UpdateEnvsBulk
+delete-env-by-database-uuid                            database       DatabaseInstance       DeleteEnv
+list-storages-by-database-uuid                         database       DatabaseInstance       ListStorages
+create-storage-by-database-uuid                        database       DatabaseInstance       CreateStorage
+update-storage-by-database-uuid                        database       DatabaseInstance       UpdateStorage
+delete-storage-by-database-uuid                        database       DatabaseInstance       DeleteStorage
+set-database-storage-backup-schedule                   database       DatabaseInstance       SetStorageBackupSchedule
+delete-database-storage-backup-schedule                database       DatabaseInstance       DeleteStorageBackupSchedule
+list-database-storage-backup-executions                database       DatabaseInstance       ListStorageBackupExecutions
+run-database-storage-backup                            database       DatabaseInstance       RunStorageBackup
+list-tags-by-database-uuid                             database       DatabaseInstance       ListTags
+create-tag-by-database-uuid                            database       DatabaseInstance       CreateTag
+delete-tag-by-database-uuid                            database       DatabaseInstance       DeleteTag
+get-database-vulnerabilities                           database       DatabaseInstance       Vulnerabilities
+
+# ---- Services
+list-services                                          service        ServiceInstance        List
+create-service                                         service        ServiceInstance        Create
+get-service-by-uuid                                    service        ServiceInstance        Get
+delete-service-by-uuid                                 service        ServiceInstance        Delete
+update-service-by-uuid                                 service        ServiceInstance        Update
+get-service-logs-by-uuid                               service        ServiceInstance        Logs
+start-service-by-uuid                                  service        ServiceInstance        Start
+stop-service-by-uuid                                   service        ServiceInstance        Stop
+restart-service-by-uuid                                service        ServiceInstance        Restart
+move-service-by-uuid                                   service        ServiceInstance        Move
+migrate-service-by-uuid                                service        ServiceInstance        Migrate
+clone-service-by-uuid                                  service        ServiceInstance        Clone
+list-envs-by-service-uuid                              service        ServiceInstance        ListEnvs
+create-env-by-service-uuid                             service        ServiceInstance        CreateEnv
+update-env-by-service-uuid                             service        ServiceInstance        UpdateEnv
+update-envs-by-service-uuid                            service        ServiceInstance        UpdateEnvsBulk
+delete-env-by-service-uuid                             service        ServiceInstance        DeleteEnv
+list-storages-by-service-uuid                          service        ServiceInstance        ListStorages
+create-storage-by-service-uuid                         service        ServiceInstance        CreateStorage
+update-storage-by-service-uuid                         service        ServiceInstance        UpdateStorage
+delete-storage-by-service-uuid                         service        ServiceInstance        DeleteStorage
+set-service-storage-backup-schedule                    service        ServiceInstance        SetStorageBackupSchedule
+delete-service-storage-backup-schedule                 service        ServiceInstance        DeleteStorageBackupSchedule
+list-service-storage-backup-executions                 service        ServiceInstance        ListStorageBackupExecutions
+run-service-storage-backup                             service        ServiceInstance        RunStorageBackup
+list-tags-by-service-uuid                              service        ServiceInstance        ListTags
+create-tag-by-service-uuid                             service        ServiceInstance        CreateTag
+delete-tag-by-service-uuid                             service        ServiceInstance        DeleteTag
+list-scheduled-tasks-by-service-uuid                   service        ServiceInstance        ListScheduledTasks
+create-scheduled-task-by-service-uuid                  service        ServiceInstance        CreateScheduledTask
+update-scheduled-task-by-service-uuid                  service        ServiceInstance        UpdateScheduledTask
+delete-scheduled-task-by-service-uuid                  service        ServiceInstance        DeleteScheduledTask
+list-scheduled-task-executions-by-service-uuid         service        ServiceInstance        ListScheduledTaskExecutions
+execute-scheduled-task-by-service-uuid                 service        ServiceInstance        ExecuteScheduledTask
+get-service-dns                                        service        ServiceInstance        GetDNS
+create-service-dns-record                              service        ServiceInstance        CreateDNSRecord
+replace-service-dns-record                             service        ServiceInstance        ReplaceDNSRecord
+release-service-dns-record                             service        ServiceInstance        ReleaseDNSRecord
+get-service-vulnerabilities                            service        ServiceInstance        Vulnerabilities
+list-service-applications-by-service-uuid              service        ServiceInstance        ListApplications
+get-service-application-by-service-and-app-uuid        service        ServiceInstance        GetApplication
+patch-service-application-by-service-and-app-uuid      service        ServiceInstance        UpdateApplication
+get-service-application-logs-by-service-and-app-uuid   service        ServiceInstance        ApplicationLogs
+post-service-application-logs-by-service-and-app-uuid  service        ServiceInstance        ApplicationLogsPost
+post-start-service-application-by-service-and-app-uuid service        ServiceInstance        StartApplication
+post-restart-service-application-by-service-and-app-uuid service      ServiceInstance        RestartApplication
+post-stop-service-application-by-service-and-app-uuid  service        ServiceInstance        StopApplication
+list-service-databases-by-service-uuid                 service        ServiceInstance        ListDatabases
+get-service-database-by-service-and-database-uuid      service        ServiceInstance        GetDatabase
+patch-service-database-by-service-and-database-uuid    service        ServiceInstance        UpdateDatabase
+get-service-database-logs-by-service-and-database-uuid service        ServiceInstance        DatabaseLogs
+start-service-database-by-service-and-database-uuid    service        ServiceInstance        StartDatabase
+restart-service-database-by-service-and-database-uuid  service        ServiceInstance        RestartDatabase
+stop-service-database-by-service-and-database-uuid     service        ServiceInstance        StopDatabase
+upload-service-database-import                         hand           ServiceInstance        UploadDatabaseImport
+create-service-database-import                         service        ServiceInstance        CreateDatabaseImport
+get-service-database-import                            service        ServiceInstance        GetDatabaseImport
+
+# ---- Servers
+list-servers                                           hand           ServerInstance         List
+create-server                                          hand           ServerInstance         Create
+get-server-by-uuid                                     hand           ServerInstance         Get
+delete-server-by-uuid                                  hand           ServerInstance         Delete
+update-server-by-uuid                                  hand           ServerInstance         Update
+get-resources-by-server-uuid                           hand           ServerInstance         Resources
+get-domains-by-server-uuid                             hand           ServerInstance         Domains
+validate-server-by-uuid                                hand           ServerInstance         Validate
+reset-server-host-key-by-uuid                          server         ServerInstance         ResetHostKey
+get-server-cloudflare-tunnel                           server         ServerInstance         GetCloudflareTunnel
+update-server-cloudflare-tunnel                        server         ServerInstance         UpdateCloudflareTunnel
+enable-server-cloudflare-tunnel                        server         ServerInstance         EnableCloudflareTunnel
+disable-server-cloudflare-tunnel                       server         ServerInstance         DisableCloudflareTunnel
+get-server-docker-cleanup                              server         ServerInstance         GetDockerCleanup
+update-server-docker-cleanup                           server         ServerInstance         UpdateDockerCleanup
+run-server-docker-cleanup                              server         ServerInstance         RunDockerCleanup
+list-server-docker-cleanup-executions                  server         ServerInstance         ListDockerCleanupExecutions
+list-server-registries                                 server         ServerInstance         ListRegistries
+login-server-registry                                  server         ServerInstance         LoginRegistry
+check-server-registry-login                            server         ServerInstance         CheckRegistryLogin
+logout-server-registry                                 server         ServerInstance         LogoutRegistry
+get-server-image-scanning                              server         ServerInstance         GetImageScanning
+update-server-image-scanning                           server         ServerInstance         UpdateImageScanning
+get-server-log-drains                                  server         ServerInstance         GetLogDrains
+update-server-log-drains                               server         ServerInstance         UpdateLogDrains
+get-server-proxy                                       server         ServerInstance         GetProxy
+update-server-proxy                                    server         ServerInstance         UpdateProxy
+save-server-proxy-configuration                        server         ServerInstance         SaveProxyConfiguration
+restart-server-proxy                                   server         ServerInstance         RestartProxy
+get-server-sentinel                                    server         ServerInstance         GetSentinel
+update-server-sentinel                                 server         ServerInstance         UpdateSentinel
+migrate-server-between-instances                       server         ServerInstance         Migrate
+get-server-transfer-status                             server         ServerInstance         TransferStatus
+check-server-import                                    server         ServerInstance         CheckImport
+import-server-transfer-bundle                          server         ServerInstance         Import
+complete-server-transfer                               server         ServerInstance         CompleteTransfer
+list-server-shared-envs                                server         ServerInstance         ListSharedEnvs
+create-server-shared-env                               server         ServerInstance         CreateSharedEnv
+update-server-shared-env                               server         ServerInstance         UpdateSharedEnv
+delete-server-shared-env                               server         ServerInstance         DeleteSharedEnv
+
+# ---- Destinations
+list-destinations                                      destination    DestinationInstance    List
+get-destination-by-uuid                                destination    DestinationInstance    Get
+update-destination-by-uuid                             destination    DestinationInstance    Update
+delete-destination-by-uuid                             destination    DestinationInstance    Delete
+list-server-destinations                               destination    DestinationInstance    ListByServer
+create-server-destination                              destination    DestinationInstance    Create
+
+# ---- Deployments
+list-deployments                                       deployment     DeploymentInstance     List
+get-deployment-by-uuid                                 deployment     DeploymentInstance     Get
+cancel-deployment-by-uuid                              deployment     DeploymentInstance     Cancel
+deploy-by-tag-or-uuid                                  deployment     DeploymentInstance     Deploy
+list-deployments-by-app-uuid                           deployment     DeploymentInstance     ListByApplication
+
+# ---- Projects (root package)
+list-projects                                          hand           ProjectInstance        List
+create-project                                         hand           ProjectInstance        Create
+get-project-by-uuid                                    hand           ProjectInstance        Get
+delete-project-by-uuid                                 hand           ProjectInstance        Delete
+update-project-by-uuid                                 hand           ProjectInstance        Update
+get-environment-by-name-or-uuid                        hand           ProjectInstance        Environment
+get-environments                                       .              ProjectInstance        ListEnvironments              Project
+create-environment                                     .              ProjectInstance        CreateEnvironment             Project
+delete-environment                                     .              ProjectInstance        DeleteEnvironment             Project
+update-environment                                     .              ProjectInstance        UpdateEnvironment             Project
+list-project-shared-envs                               .              ProjectInstance        ListSharedEnvs                Project
+create-project-shared-env                              .              ProjectInstance        CreateSharedEnv               Project
+update-project-shared-env                              .              ProjectInstance        UpdateSharedEnv               Project
+delete-project-shared-env                              .              ProjectInstance        DeleteSharedEnv               Project
+list-environment-shared-envs                           .              ProjectInstance        ListEnvironmentSharedEnvs     Project
+create-environment-shared-env                          .              ProjectInstance        CreateEnvironmentSharedEnv    Project
+update-environment-shared-env                          .              ProjectInstance        UpdateEnvironmentSharedEnv    Project
+delete-environment-shared-env                          .              ProjectInstance        DeleteEnvironmentSharedEnv    Project
+
+# ---- Teams (root package)
+list-teams                                             hand           TeamInstance           List
+get-team-by-id                                         hand           TeamInstance           Get
+get-members-by-team-id                                 hand           TeamInstance           Members
+get-token-team                                         .              TeamInstance           Current                       Team
+update-token-team                                      .              TeamInstance           UpdateCurrent                 Team
+get-token-team-members                                 .              TeamInstance           CurrentMembers                Team
+get-current-team-members-deprecated                    .              TeamInstance           CurrentMembersDeprecated      Team
+list-team-shared-envs                                  .              TeamInstance           ListSharedEnvs                Team
+create-team-shared-env                                 .              TeamInstance           CreateSharedEnv               Team
+update-team-shared-env                                 .              TeamInstance           UpdateSharedEnv               Team
+delete-team-shared-env                                 .              TeamInstance           DeleteSharedEnv               Team
+
+# ---- Private keys (root package)
+list-private-keys                                      hand           PrivateKeyInstance     List
+create-private-key                                     hand           PrivateKeyInstance     Create
+get-private-key-by-uuid                                hand           PrivateKeyInstance     Get
+delete-private-key-by-uuid                             hand           PrivateKeyInstance     Delete
+update-private-key                                     hand           PrivateKeyInstance     Update
+
+# ---- Instance / API (root package)
+healthcheck                                            hand           Sdk                    Health
+disable-api                                            hand           ApiInstance            Disable
+version                                                .              ApiInstance            Version                       Api
+enable-mcp                                             .              ApiInstance            EnableMCP                     Api
+disable-mcp                                            .              ApiInstance            DisableMCP                    Api
+get-instance-email-settings                            .              ApiInstance            GetEmailSettings              Api
+update-instance-email-settings                         .              ApiInstance            UpdateEmailSettings           Api
+list-audit-events                                      .              ApiInstance            ListAuditEvents               Api
+list-resources                                         .              ApiInstance            ListResources                 Api
+list-vulnerabilities                                   .              ApiInstance            ListVulnerabilities           Api
+list-dns-zones                                         .              ApiInstance            ListDNSZones                  Api
+
+# ---- Tags
+list-tags                                              tag            TagInstance            List
+create-tag                                             tag            TagInstance            Create
+update-tag-by-uuid                                     tag            TagInstance            Update
+delete-tag-by-uuid                                     tag            TagInstance            Delete
+
+# ---- S3 storages
+list-s3-storages                                       s3storage      S3StorageInstance      List
+create-s3-storage                                      s3storage      S3StorageInstance      Create
+get-s3-storage-by-uuid                                 s3storage      S3StorageInstance      Get
+update-s3-storage-by-uuid                              s3storage      S3StorageInstance      Update
+delete-s3-storage-by-uuid                              s3storage      S3StorageInstance      Delete
+validate-s3-storage-by-uuid                            s3storage      S3StorageInstance      Validate
+
+# ---- Git apps
+list-github-apps                                       gitapp         GitAppInstance         ListGithubApps
+create-github-app                                      gitapp         GitAppInstance         CreateGithubApp
+updateGithubApp                                        gitapp         GitAppInstance         UpdateGithubApp
+deleteGithubApp                                        gitapp         GitAppInstance         DeleteGithubApp
+load-repositories                                      gitapp         GitAppInstance         ListGithubRepositories
+load-branches                                          gitapp         GitAppInstance         ListGithubBranches
+list-gitlab-apps                                       gitapp         GitAppInstance         ListGitlabApps
+create-gitlab-app                                      gitapp         GitAppInstance         CreateGitlabApp
+updateGitlabApp                                        gitapp         GitAppInstance         UpdateGitlabApp
+deleteGitlabApp                                        gitapp         GitAppInstance         DeleteGitlabApp
+list-gitea-apps                                        gitapp         GitAppInstance         ListGiteaApps
+
+# ---- Notifications
+get-current-team-email-notifications                   notification   NotificationInstance   GetEmail
+update-current-team-email-notifications                notification   NotificationInstance   UpdateEmail
+get-current-team-discord-notifications                 notification   NotificationInstance   GetDiscord
+update-current-team-discord-notifications              notification   NotificationInstance   UpdateDiscord
+get-current-team-slack-notifications                   notification   NotificationInstance   GetSlack
+update-current-team-slack-notifications                notification   NotificationInstance   UpdateSlack
+get-current-team-telegram-notifications                notification   NotificationInstance   GetTelegram
+update-current-team-telegram-notifications             notification   NotificationInstance   UpdateTelegram
+get-current-team-pushover-notifications                notification   NotificationInstance   GetPushover
+update-current-team-pushover-notifications             notification   NotificationInstance   UpdatePushover
+get-current-team-webhook-notifications                 notification   NotificationInstance   GetWebhook
+update-current-team-webhook-notifications              notification   NotificationInstance   UpdateWebhook
+
+# ---- Security: integration tokens and secret managers
+list-integration-tokens                                security       SecurityInstance       ListIntegrationTokens
+create-secret-manager-integration-token                security       SecurityInstance       CreateIntegrationToken
+get-integration-token-by-uuid                          security       SecurityInstance       GetIntegrationToken
+update-integration-token-by-uuid                       security       SecurityInstance       UpdateIntegrationToken
+delete-integration-token-by-uuid                       security       SecurityInstance       DeleteIntegrationToken
+sync-integration-token-zones                           security       SecurityInstance       SyncIntegrationTokenZones
+get-secret-manager-source                              security       SecurityInstance       GetSecretManagerSource
+set-secret-manager-source                              security       SecurityInstance       SetSecretManagerSource
+remove-secret-manager-source                           security       SecurityInstance       RemoveSecretManagerSource
+list-secret-manager-keys                               security       SecurityInstance       ListSecretManagerKeys
+add-secret-manager-reference                           security       SecurityInstance       AddSecretManagerReference
+import-secret-manager-references                       security       SecurityInstance       ImportSecretManagerReferences
+
+# ---- Cloud providers
+list-cloud-tokens                                      cloudprovider  CloudProviderInstance  ListTokens
+create-cloud-token                                     cloudprovider  CloudProviderInstance  CreateToken
+get-cloud-token-by-uuid                                cloudprovider  CloudProviderInstance  GetToken
+update-cloud-token-by-uuid                             cloudprovider  CloudProviderInstance  UpdateToken
+delete-cloud-token-by-uuid                             cloudprovider  CloudProviderInstance  DeleteToken
+validate-cloud-token-by-uuid                           cloudprovider  CloudProviderInstance  ValidateToken
+list-cloud-init-scripts                                cloudprovider  CloudProviderInstance  ListInitScripts
+create-cloud-init-script                               cloudprovider  CloudProviderInstance  CreateInitScript
+get-cloud-init-script-by-uuid                          cloudprovider  CloudProviderInstance  GetInitScript
+update-cloud-init-script-by-uuid                       cloudprovider  CloudProviderInstance  UpdateInitScript
+delete-cloud-init-script-by-uuid                       cloudprovider  CloudProviderInstance  DeleteInitScript
+get-hetzner-locations                                  cloudprovider  CloudProviderInstance  HetznerLocations
+get-hetzner-server-types                               cloudprovider  CloudProviderInstance  HetznerServerTypes
+get-hetzner-images                                     cloudprovider  CloudProviderInstance  HetznerImages
+get-hetzner-ssh-keys                                   cloudprovider  CloudProviderInstance  HetznerSSHKeys
+get-hetzner-firewalls                                  cloudprovider  CloudProviderInstance  HetznerFirewalls
+get-hetzner-networks                                   cloudprovider  CloudProviderInstance  HetznerNetworks
+create-hetzner-server                                  cloudprovider  CloudProviderInstance  CreateHetznerServer
+get-digitalocean-regions                               cloudprovider  CloudProviderInstance  DigitalOceanRegions
+get-digitalocean-sizes                                 cloudprovider  CloudProviderInstance  DigitalOceanSizes
+get-digitalocean-images                                cloudprovider  CloudProviderInstance  DigitalOceanImages
+get-digitalocean-ssh-keys                              cloudprovider  CloudProviderInstance  DigitalOceanSSHKeys
+create-digitalocean-server                             cloudprovider  CloudProviderInstance  CreateDigitalOceanServer
+get-vultr-regions                                      cloudprovider  CloudProviderInstance  VultrRegions
+get-vultr-plans                                        cloudprovider  CloudProviderInstance  VultrPlans
+get-vultr-operating-systems                            cloudprovider  CloudProviderInstance  VultrOperatingSystems
+get-vultr-ssh-keys                                     cloudprovider  CloudProviderInstance  VultrSSHKeys
+create-vultr-server                                    cloudprovider  CloudProviderInstance  CreateVultrServer
+get-hostinger-data-centers                             cloudprovider  CloudProviderInstance  HostingerDataCenters
+get-hostinger-catalog                                  cloudprovider  CloudProviderInstance  HostingerCatalog
+get-hostinger-templates                                cloudprovider  CloudProviderInstance  HostingerTemplates
+get-hostinger-ssh-keys                                 cloudprovider  CloudProviderInstance  HostingerSSHKeys
+get-hostinger-post-install-scripts                     cloudprovider  CloudProviderInstance  HostingerPostInstallScripts
+create-hostinger-server                                cloudprovider  CloudProviderInstance  CreateHostingerServer
+
+# ---- Added in Coolify 4.8 (OpenAPI of v4.8.0-rc.2)
+export-application-config                              application    ApplicationInstance    ExportConfig
+get-application-metrics-by-uuid                        application    ApplicationInstance    Metrics
+get-application-traffic-by-uuid                        application    ApplicationInstance    Traffic
+get-application-storage-backup-schedule                application    ApplicationInstance    GetStorageBackupSchedule
+create-static-site-archive-application                 application    ApplicationInstance    CreateStaticSiteArchive
+upload-static-site-archive                             hand           ApplicationInstance    UploadStaticSiteArchive
+prepare-static-site-archive-s3-upload                  application    ApplicationInstance    PrepareStaticSiteArchiveS3Upload
+deploy-static-site-archive                             application    ApplicationInstance    DeployStaticSiteArchive
+deploy-application-destination                         application    ApplicationInstance    DeployDestination
+execute-command-on-application-by-uuid                 application    ApplicationInstance    Exec
+approve-preview-commit-by-pull-request-id              application    ApplicationInstance    ApprovePreview
+create-database-influxdb                               database       DatabaseInstance       CreateInfluxDB
+get-database-metrics-by-uuid                           database       DatabaseInstance       Metrics
+get-database-storage-backup-schedule                   database       DatabaseInstance       GetStorageBackupSchedule
+get-service-traffic-by-uuid                            service        ServiceInstance        Traffic
+get-service-activity-by-id                             service        ServiceInstance        GetActivity
+get-service-storage-backup-schedule                    service        ServiceInstance        GetStorageBackupSchedule
+get-server-metrics                                     server         ServerInstance         Metrics
+execute-command-on-server-by-uuid                      server         ServerInstance         Exec
+get-current-team-gotify-notifications                  notification   NotificationInstance   GetGotify
+update-current-team-gotify-notifications               notification   NotificationInstance   UpdateGotify
+get-current-team-ntfy-notifications                    notification   NotificationInstance   GetNtfy
+update-current-team-ntfy-notifications                 notification   NotificationInstance   UpdateNtfy
+exchange-oidc-token                                    .              ApiInstance            ExchangeOIDCToken             Api
+create-config-link                                     config         ConfigInstance         CreateLink
+get-config-link                                        config         ConfigInstance         GetLink
+update-config-link                                     config         ConfigInstance         UpdateLink
+delete-config-link                                     config         ConfigInstance         DeleteLink
+suspend-config-link                                    config         ConfigInstance         SuspendLink
+resume-config-link                                     config         ConfigInstance         ResumeLink
+apply-config                                           config         ConfigInstance         Apply
+list-config-revisions                                  config         ConfigInstance         ListRevisions
+approve-config-revision                                config         ConfigInstance         ApproveRevision
+release-config-revision                                config         ConfigInstance         ReleaseRevision
+retry-config-revision                                  config         ConfigInstance         RetryRevision
+export-environment-config                              config         ConfigInstance         ExportEnvironment
+plan-environment-config                                config         ConfigInstance         PlanEnvironment
+plan-environment-config-template                       config         ConfigInstance         PlanEnvironmentTemplate
+create-from-environment-config-template                config         ConfigInstance         CreateFromEnvironmentTemplate

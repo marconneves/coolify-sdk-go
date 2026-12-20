@@ -1,59 +1,67 @@
 package coolify_sdk
 
 import (
-	"fmt"
-	"time"
+	"context"
+	"strconv"
 
 	client "github.com/marconneves/coolify-sdk-go/client"
 )
 
+// TeamInstance provides the Teams API.
 type TeamInstance struct {
 	client *client.Client
 }
 
-type Team struct {
-	Id          int       `json:"id"`
-	Name        string    `json:"name"`
-	Description *string   `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-}
-
+// List lists the teams of the token's user.
+//
+// GET /api/v1/teams
 func (t *TeamInstance) List() (*[]Team, error) {
-	body, err := t.client.HttpRequest("teams", "GET")
-	if err != nil {
-		return nil, err
-	}
-
-	return client.DecodeResponse(body, &[]Team{})
+	return t.ListWithContext(context.Background())
 }
 
+// ListWithContext lists the teams of the token's user.
+//
+// GET /api/v1/teams
+func (t *TeamInstance) ListWithContext(ctx context.Context) (*[]Team, error) {
+	res := &[]Team{}
+	if err := t.client.Do(ctx, "GET", "teams", nil, nil, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// Get gets a team by id.
+//
+// GET /api/v1/teams/{id}
 func (t *TeamInstance) Get(id int) (*Team, error) {
-	body, err := t.client.HttpRequest(fmt.Sprintf("teams/%v", id), "GET")
-	if err != nil {
+	return t.GetWithContext(context.Background(), id)
+}
+
+// GetWithContext gets a team by id.
+//
+// GET /api/v1/teams/{id}
+func (t *TeamInstance) GetWithContext(ctx context.Context, id int) (*Team, error) {
+	res := &Team{}
+	if err := t.client.Do(ctx, "GET", "teams/"+strconv.Itoa(id), nil, nil, res); err != nil {
 		return nil, err
 	}
-
-	return client.DecodeResponse(body, &Team{})
+	return res, nil
 }
 
-type Member struct {
-	Id                   int     `json:"id"`
-	Name                 string  `json:"name"`
-	Email                string  `json:"email"`
-	EmailVerifiedAt      *string `json:"email_verified_at"`
-	CreatedAt            string  `json:"created_at"`
-	UpdatedAt            string  `json:"updated_at"`
-	TwoFactorConfirmedAt *string `json:"two_factor_confirmed_at"`
-	ForcePasswordReset   bool    `json:"force_password_reset"`
-	MarketingEmails      bool    `json:"marketing_emails"`
-}
-
+// Members lists the members of a team.
+//
+// GET /api/v1/teams/{id}/members
 func (t *TeamInstance) Members(id int) (*[]Member, error) {
-	body, err := t.client.HttpRequest(fmt.Sprintf("teams/%v/members", id), "GET")
-	if err != nil {
+	return t.MembersWithContext(context.Background(), id)
+}
+
+// MembersWithContext lists the members of a team.
+//
+// GET /api/v1/teams/{id}/members
+func (t *TeamInstance) MembersWithContext(ctx context.Context, id int) (*[]Member, error) {
+	res := &[]Member{}
+	if err := t.client.Do(ctx, "GET", "teams/"+strconv.Itoa(id)+"/members", nil, nil, res); err != nil {
 		return nil, err
 	}
-
-	return client.DecodeResponse(body, &[]Member{})
+	return res, nil
 }

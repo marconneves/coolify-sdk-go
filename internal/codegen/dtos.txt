@@ -1,0 +1,33 @@
+# Types of the hand-written API that are (re)generated from the OpenAPI document.
+#
+# package       type                         source                                   options
+#
+# source: op:<operationId> (request body) or schema:<ComponentSchema>.
+# Existing fields keep their Go name and type (backward compatibility); fields
+# missing from the struct are appended. Fields listed in ignore= are not part
+# of the API any more: they are kept, deprecated, with json:"-".
+application     Application                  schema:Application
+application     EnvironmentVariable          schema:EnvironmentVariable
+application     UpdateApplicationDTO         op:update-application-by-uuid            ignore=project_uuid,server_uuid,environment_name,destination_uuid
+application     CreateDockerImageDTO         op:create-dockerimage-application
+application     EnvDTO                       op:create-env-by-application-uuid
+database        Database                     schema:Database
+database        Destination                  schema:Destination
+database        UpdateDatabaseDTO            op:update-database-by-uuid               ignore=mongo_initdb_init_database
+database        CreateDatabasePostgresDTO    op:create-database-postgresql
+database        CreateDatabaseRedisDTO       op:create-database-redis
+database        CreateDatabaseMySQLDTO       op:create-database-mysql
+database        CreateDatabaseMariaDBDTO     op:create-database-mariadb
+server          Server                       schema:Server
+server          Settings                     schema:ServerSetting
+server          CreateServerDTO              op:create-server
+server          UpdateServerDTO              op:update-server-by-uuid
+.               Project                      schema:Project
+.               Environment                  schema:Environment
+.               PrivateKey                   schema:PrivateKey
+.               Team                         schema:Team
+.               Member                       schema:User
+.               CreateProjectDTO             op:create-project
+.               UpdateProjectDTO             op:update-project-by-uuid
+.               CreatePrivateKeyDTO          op:create-private-key
+.               UpdatePrivateKeyDTO          op:update-private-key
