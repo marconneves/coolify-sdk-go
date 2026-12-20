@@ -1,224 +1,114 @@
 # Coolify SDK for Go
 
-Este é o SDK oficial para a plataforma [Coolify](https://coolify.io/) em Go. Ele permite que você interaja com a API do Coolify para gerenciar equipes, servidores e habilitar ou desabilitar a API diretamente em Go. Este SDK foi projetado para ser usado com o [Terraform Provider Coolify](https://github.com/marconneves/coolify-sdk-go).
+SDK em Go para a API do [Coolify](https://coolify.io/) v4 (`/api/v1`). Usado pelo
+[Terraform Provider Coolify](https://github.com/marconneves/terraform-provider-coolify).
 
-## Documentação
+Cobre **todas as 334 operações** do OpenAPI oficial do Coolify **v4.7.13**
+(`internal/codegen/openapi.json`). O teste `tests/coverage_test.go` falha se alguma
+operação do documento ficar sem método.
 
-- Documentação oficial do Coolify: [Coolify - Doc](https://coolify.io/docs)
+- Documentação da API: <https://coolify.io/docs/api-reference>
+- OpenAPI: <https://github.com/coollabsio/coolify/blob/v4.x/openapi.json>
 
 ## Instalação
 
-Para instalar o SDK em seu projeto Go, você pode seguir as instruções abaixo:
-
 ```bash
 go get github.com/marconneves/coolify-sdk-go
-go mod tidy
 ```
 
-## Estrutura de Diretórios
-
-- `client.go`: Arquivo principal de inicialização do cliente.
-- `api.go`: Implementa os métodos para habilitar e desabilitar a API.
-- `team.go`: Implementa a estrutura e métodos para manipular equipes e membros.
-- `server.go`: Implementa a estrutura e métodos para manipular servidores (exemplo simplificado).
-- `helpers.go`: Funções auxiliares de resposta e de solicitação HTTP.
-
-## Como Usar
-
-### Configurando o Cliente
-
-Para começar a usar o SDK, você precisa criar uma nova instância do cliente `Client`. 
+## Uso
 
 ```go
 package main
 
 import (
-    "fmt"
-    "github.com/marconneves/coolify-sdk-go"
+	"context"
+	"fmt"
+
+	coolify "github.com/marconneves/coolify-sdk-go"
+	"github.com/marconneves/coolify-sdk-go/application"
+	"github.com/marconneves/coolify-sdk-go/client"
 )
 
 func main() {
-    client := coolify_sdk.NewClient("https://api.coolify.io", "your-api-token")
-    
-    // Exemplo de uso do API
-    status, err := client.Api().Enable()
-    if err != nil {
-        fmt.Println("Erro ao habilitar a API:", err)
-        return
-    }
-    fmt.Println("Status da API:", *status)
+	ctx := context.Background()
+	sdk := coolify.Init("https://coolify.example.com", "seu-token")
+
+	apps, err := sdk.Application.List(ctx)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(len(*apps), "aplicações")
+
+	tag := "v2"
+	err = sdk.Application.Update(ctx, "app-uuid", &application.UpdateApplicationDTO{DockerRegistryImageTag: &tag})
+	if client.IsNotFound(err) {
+		fmt.Println("aplicação não existe")
+	} else if err != nil {
+		fmt.Println(err) // coolify: PATCH /api/v1/applications/app-uuid returned 422 Unprocessable Entity: {"message":...}
+	}
 }
 ```
 
-### Usando o Módulo API
+Para timeouts, proxies ou transportes próprios use `coolify.InitWithHTTPClient(host, token, httpClient)`.
 
-O módulo `Api` permite habilitar e desabilitar a API do Coolify.
+### Grupos da API
 
-```go
-// Habilitar a API
-status, err := client.Api().Enable()
-if err != nil {
-    fmt.Println("Erro ao habilitar a API:", err)
-} else {
-    fmt.Println("Status da API:", *status) // "success" ou "failure"
-}
+| Campo do `Sdk`   | Pacote          | Cobre |
+|------------------|-----------------|-------|
+| `Application`    | `application`   | aplicações (criação por repo público/privado, GitHub/Gitea App, deploy key, Dockerfile, imagem), logs, envs, storages e backups de volume, tags, previews, scheduled tasks, DNS, rollback, clone, move/migrate, vulnerabilidades |
+| `Database`       | `database`      | bancos (PostgreSQL, MySQL, MariaDB, Redis, KeyDB, Dragonfly, ClickHouse, MongoDB, SQLite), backups, imports, envs, storages, tags, logs |
+| `Service`        | `service`       | services, suas aplicações e bancos, envs, storages, tags, scheduled tasks, DNS |
+| `Server`         | `server`        | servidores, proxy, sentinel, log drains, docker cleanup, registries, cloudflare tunnel, envs compartilhadas, transferência entre instâncias |
+| `Project`        | raiz            | projetos, ambientes, envs compartilhadas de projeto e ambiente |
+| `Team`           | raiz            | times, membros, time do token, envs compartilhadas do time |
+| `PrivateKey`     | raiz            | chaves SSH |
+| `Api`            | raiz            | versão, desativar API, MCP, settings de e-mail, audit events, recursos, vulnerabilidades, zonas DNS |
+| `Deployment`     | `deployment`    | listar, consultar, disparar (`/deploy`) e cancelar deployments |
+| `Destination`    | `destination`   | destinations (redes docker) |
+| `Tag`            | `tag`           | tags |
+| `S3Storage`      | `s3storage`     | storages S3 |
+| `GitApp`         | `gitapp`        | GitHub, GitLab e Gitea apps |
+| `Notification`   | `notification`  | canais de notificação do time |
+| `Security`       | `security`      | integration tokens e secret managers |
+| `CloudProvider`  | `cloudprovider` | tokens de cloud, cloud-init, Hetzner, DigitalOcean, Vultr, Hostinger |
 
-// Desabilitar a API
-status, err = client.Api().Disable()
-if err != nil {
-    fmt.Println("Erro ao desabilitar a API:", err)
-} else {
-    fmt.Println("Status da API:", *status) // "success" ou "failure"
-}
+Os schemas do OpenAPI ficam em `models`.
+
+### Erros
+
+Toda resposta fora de 2xx vira um `*client.APIError` com `StatusCode`, `Method`,
+`Path`, o corpo cru (`Body`) e, quando o corpo é JSON, `Message`, `Detail` (`error`) e
+`Errors` (erros de validação por campo). Use `errors.As` ou os atalhos
+`client.IsNotFound(err)`, `client.IsUnauthorized(err)` e `client.StatusCode(err)`.
+
+O Coolify responde **400** tanto para token inválido quanto para corpo vazio ou inválido
+(`"Empty JSON."`). Por isso os métodos `Update` não enviam nada quando o DTO não tem
+nenhum campo preenchido.
+
+## Desenvolvimento
+
+O código `zz_generated*.go` e `models/` é gerado a partir do OpenAPI:
+
+```bash
+go generate ./...   # python3 internal/codegen/gen.py && gofmt -w .
+go test ./...
 ```
 
-### Usando o Módulo de Equipes
+- `internal/codegen/openapi.json`: OpenAPI fixado (atualize para mudar de versão do Coolify).
+- `internal/codegen/routes.txt`: operationId → pacote, receiver e nome do método. Operações
+  marcadas `hand` são implementadas à mão (API histórica do SDK).
+- `internal/codegen/dtos.txt` e `legacy_fields.json`: DTOs históricos regenerados a partir do
+  spec, mantendo nome e tipo dos campos que já existiam (compatibilidade).
+- Cada método gerado tem um teste `httptest` que confere verbo, rota, query, corpo JSON e a
+  decodificação de um payload no formato do spec.
 
-Com o módulo de `TeamInstance`, você pode listar equipes, obter detalhes de uma equipe específica e listar membros de uma equipe.
+Testes contra uma instância real (somente leitura):
 
-#### Listar Equipes
-
-```go
-teams, err := client.Team().List()
-if err != nil {
-    fmt.Println("Erro ao listar equipes:", err)
-    return
-}
-for _, team := range *teams {
-    fmt.Printf("Equipe: %s, ID: %d\n", team.Name, team.Id)
-}
+```bash
+COOLIFY_HOST=https://coolify.example.com COOLIFY_TOKEN=... go test -tags integration ./tests/
 ```
-
-#### Obter uma Equipe pelo ID
-
-```go
-team, err := client.Team().Get(1)
-if err != nil {
-    fmt.Println("Erro ao obter equipe:", err)
-} else {
-    fmt.Printf("Equipe: %s, Descrição: %s\n", team.Name, *team.Description)
-}
-```
-
-#### Listar Membros de uma Equipe
-
-```go
-members, err := client.Team().Members(1)
-if err != nil {
-    fmt.Println("Erro ao listar membros da equipe:", err)
-} else {
-    for _, member := range *members {
-        fmt.Printf("Membro: %s, Email: %s\n", member.Name, member.Email)
-    }
-}
-```
-
-## Exemplos
-
-Aqui estão alguns exemplos de uso do SDK:
-
-### Exemplo Completo
-
-```go
-package main
-
-import (
-    "fmt"
-    "github.com/marconneves/coolify-sdk-go"
-)
-
-func main() {
-    client := coolify_sdk.NewClient("https://api.coolify.io", "your-api-token")
-    
-    // Habilitar a API
-    status, err := client.Api().Enable()
-    if err != nil {
-        fmt.Println("Erro ao habilitar a API:", err)
-        return
-    }
-    fmt.Println("Status da API:", *status)
-
-    // Listar Equipes
-    teams, err := client.Team().List()
-    if err != nil {
-        fmt.Println("Erro ao listar equipes:", err)
-        return
-    }
-    for _, team := range *teams {
-        fmt.Printf("Equipe: %s, ID: %d\n", team.Name, team.Id)
-    }
-
-    // Obter uma Equipe pelo ID
-    team, err := client.Team().Get(1)
-    if err != nil {
-        fmt.Println("Erro ao obter equipe:", err)
-    } else {
-        fmt.Printf("Equipe: %s, Descrição: %s\n", team.Name, *team.Description)
-    }
-
-    // Listar Membros de uma Equipe
-    members, err := client.Team().Members(1)
-    if err != nil {
-        fmt.Println("Erro ao listar membros da equipe:", err)
-    } else {
-        for _, member := range *members {
-            fmt.Printf("Membro: %s, Email: %s\n", member.Name, member.Email)
-        }
-    }
-}
-```
-
-## Configuração do Cliente HTTP
-
-Este SDK utiliza o pacote `net/http` do Go para fazer solicitações HTTP à API do Coolify. Ao criar uma instância de `Client`, você precisa fornecer:
-
-- `hostname`: URL da API do Coolify.
-- `apiToken`: Token de autenticação para acesso à API.
-
-O método `HttpRequest` é utilizado para fazer as requisições HTTP internamente. Abaixo está um exemplo do método `HttpRequest` que pode ser implementado no SDK:
-
-```go
-func (c *Client) HttpRequest(endpoint, method string, body interface{}) (*http.Response, error) {
-    url := fmt.Sprintf("%s/%s", c.hostname, endpoint)
-    var buf bytes.Buffer
-    if body != nil {
-        json.NewEncoder(&buf).Encode(body)
-    }
-    req, err := http.NewRequest(method, url, &buf)
-    if err != nil {
-        return nil, err
-    }
-    req.Header.Set("Authorization", "Bearer "+c.apiToken)
-    req.Header.Set("Content-Type", "application/json")
-
-    resp, err := c.httpClient.Do(req)
-    if err != nil {
-        return nil, err
-    }
-    if resp.StatusCode >= 400 {
-        return nil, fmt.Errorf("API error: %s", resp.Status)
-    }
-    return resp, nil
-}
-```
-
-## Requisitos
-
-- Go 1.16 ou superior.
-
-## Contribuição
-
-Sinta-se à vontade para contribuir com este SDK enviando pull requests ou relatando problemas no repositório oficial no GitHub.
 
 ## Licença
 
-Este projeto está licenciado sob a Licença MIT - veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
----
-
-### Links
-
-- Repositório no GitHub: [coolify-sdk-go](https://github.com/marconneves/coolify-sdk-go)
-- Documentação do Coolify: [Coolify - Doc](https://coolify.io/docs)
-
-Esse README fornece instruções claras sobre instalação, uso básico, exemplos e links para mais informações.
+[MIT](LICENSE)
