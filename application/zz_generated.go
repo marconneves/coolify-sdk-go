@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/marconneves/coolify-sdk-go/client"
 	"github.com/marconneves/coolify-sdk-go/models"
 )
 
@@ -2005,6 +2006,9 @@ func (x *ApplicationInstance) UpdatePreviewDomains(ctx context.Context, uuid str
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -2225,6 +2229,9 @@ func (x *ApplicationInstance) CreateStorage(ctx context.Context, uuid string, bo
 func (x *ApplicationInstance) UpdateStorage(ctx context.Context, uuid string, body *UpdateStorageRequest) (json.RawMessage, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {
@@ -2583,6 +2590,9 @@ func (x *ApplicationInstance) UpdateScheduledTask(ctx context.Context, uuid stri
 	if taskUUID == "" {
 		return nil, errors.New("coolify: task_uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -2630,6 +2640,9 @@ func (x *ApplicationInstance) ExecuteScheduledTask(ctx context.Context, uuid str
 func (x *ApplicationInstance) ConfigureSecretManager(ctx context.Context, uuid string, body *ConfigureSecretManagerRequest) error {
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
 	}
 	var in any
 	if body != nil {

@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/marconneves/coolify-sdk-go/client"
 	"github.com/marconneves/coolify-sdk-go/models"
 )
 
@@ -345,6 +346,9 @@ func (x *ProjectInstance) UpdateEnvironment(ctx context.Context, uuid string, en
 	if environmentNameOrUUID == "" {
 		return nil, errors.New("coolify: environment_name_or_uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -400,6 +404,9 @@ func (x *TeamInstance) DeleteSharedEnv(ctx context.Context, envID int) error {
 //
 // PATCH /api/v1/team/envs/{env_id} (operationId: update-team-shared-env)
 func (x *TeamInstance) UpdateSharedEnv(ctx context.Context, envID int, body *models.SharedEnvironmentVariableUpdateRequest) error {
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -451,6 +458,9 @@ func (x *ProjectInstance) DeleteSharedEnv(ctx context.Context, uuid string, envI
 func (x *ProjectInstance) UpdateSharedEnv(ctx context.Context, uuid string, envID int, body *models.SharedEnvironmentVariableUpdateRequest) error {
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
 	}
 	var in any
 	if body != nil {
@@ -516,6 +526,9 @@ func (x *ProjectInstance) UpdateEnvironmentSharedEnv(ctx context.Context, uuid s
 	if environmentNameOrUUID == "" {
 		return errors.New("coolify: environment_name_or_uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -538,6 +551,9 @@ func (x *TeamInstance) Current(ctx context.Context) (*models.Team, error) {
 //
 // PATCH /api/v1/team (operationId: update-token-team)
 func (x *TeamInstance) UpdateCurrent(ctx context.Context, body *TeamUpdateCurrentRequest) (*models.Team, error) {
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body

@@ -155,14 +155,32 @@ func TestGeneratedApplicationUpdatePreviewDomains(t *testing.T) {
 	defer srv.Close()
 
 	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdatePreviewDomains(context.Background(), "p-uuid", 7, &UpdatePreviewDomainsRequest{})
+	err := x.UpdatePreviewDomains(context.Background(), "p-uuid", 7, func() *UpdatePreviewDomainsRequest {
+		b := &UpdatePreviewDomainsRequest{}
+		if err := json.Unmarshal([]byte("{\"domains\": \"https://pr.example.com:3000\", \"docker_compose_domains\": [{\"name\": \"x\", \"domain\": \"x\", \"redirect\": \"www\"}], \"force_domain_override\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdatePreviewDomains(context.Background(), "", 7, &UpdatePreviewDomainsRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdatePreviewDomainsRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdatePreviewDomains(context.Background(), "p-uuid", 7, &UpdatePreviewDomainsRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdatePreviewDomains(context.Background(), "", 7, func() *UpdatePreviewDomainsRequest {
+		b := &UpdatePreviewDomainsRequest{}
+		if err := json.Unmarshal([]byte("{\"domains\": \"https://pr.example.com:3000\", \"docker_compose_domains\": [{\"name\": \"x\", \"domain\": \"x\", \"redirect\": \"www\"}], \"force_domain_override\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -588,14 +606,32 @@ func TestGeneratedApplicationUpdateStorage(t *testing.T) {
 	defer srv.Close()
 
 	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateStorage(context.Background(), "p-uuid", &UpdateStorageRequest{})
+	_, err := x.UpdateStorage(context.Background(), "p-uuid", func() *UpdateStorageRequest {
+		b := &UpdateStorageRequest{}
+		if err := json.Unmarshal([]byte("{\"uuid\": \"x\", \"id\": 1, \"type\": \"persistent\", \"is_preview_suffix_enabled\": true, \"name\": \"x\", \"mount_path\": \"x\", \"content\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.UpdateStorage(context.Background(), "", &UpdateStorageRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateStorageRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateStorage(context.Background(), "p-uuid", &UpdateStorageRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if _, err := x.UpdateStorage(context.Background(), "", func() *UpdateStorageRequest {
+		b := &UpdateStorageRequest{}
+		if err := json.Unmarshal([]byte("{\"uuid\": \"x\", \"id\": 1, \"type\": \"persistent\", \"is_preview_suffix_enabled\": true, \"name\": \"x\", \"mount_path\": \"x\", \"content\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -1261,14 +1297,32 @@ func TestGeneratedApplicationUpdateScheduledTask(t *testing.T) {
 	defer srv.Close()
 
 	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateScheduledTask(context.Background(), "p-uuid", "p-task-uuid", &UpdateScheduledTaskRequest{})
+	_, err := x.UpdateScheduledTask(context.Background(), "p-uuid", "p-task-uuid", func() *UpdateScheduledTaskRequest {
+		b := &UpdateScheduledTaskRequest{}
+		if err := json.Unmarshal([]byte("{\"name\": \"x\", \"command\": \"x\", \"frequency\": \"x\", \"container\": \"x\", \"timeout\": 1, \"use_shell\": true, \"enabled\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.UpdateScheduledTask(context.Background(), "", "p-task-uuid", &UpdateScheduledTaskRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateScheduledTaskRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateScheduledTask(context.Background(), "p-uuid", "p-task-uuid", &UpdateScheduledTaskRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if _, err := x.UpdateScheduledTask(context.Background(), "", "p-task-uuid", func() *UpdateScheduledTaskRequest {
+		b := &UpdateScheduledTaskRequest{}
+		if err := json.Unmarshal([]byte("{\"name\": \"x\", \"command\": \"x\", \"frequency\": \"x\", \"container\": \"x\", \"timeout\": 1, \"use_shell\": true, \"enabled\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -1352,14 +1406,32 @@ func TestGeneratedApplicationConfigureSecretManager(t *testing.T) {
 	defer srv.Close()
 
 	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.ConfigureSecretManager(context.Background(), "p-uuid", &ConfigureSecretManagerRequest{})
+	err := x.ConfigureSecretManager(context.Background(), "p-uuid", func() *ConfigureSecretManagerRequest {
+		b := &ConfigureSecretManagerRequest{}
+		if err := json.Unmarshal([]byte("{\"name\": \"x\", \"integration_token_uuid\": \"x\", \"settings\": {}}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.ConfigureSecretManager(context.Background(), "", &ConfigureSecretManagerRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&ConfigureSecretManagerRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.ConfigureSecretManager(context.Background(), "p-uuid", &ConfigureSecretManagerRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.ConfigureSecretManager(context.Background(), "", func() *ConfigureSecretManagerRequest {
+		b := &ConfigureSecretManagerRequest{}
+		if err := json.Unmarshal([]byte("{\"name\": \"x\", \"integration_token_uuid\": \"x\", \"settings\": {}}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

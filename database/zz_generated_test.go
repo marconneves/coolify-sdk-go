@@ -85,7 +85,7 @@ func TestGeneratedDatabaseListBackups(t *testing.T) {
 			t.Errorf("got %s %s, want GET /api/v1/databases/p-uuid/backups", r.Method, r.URL.Path)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "OK")
+		_, _ = io.WriteString(w, "[{\"id\": 1, \"uuid\": \"x\", \"description\": \"x\", \"enabled\": true, \"save_s3\": true, \"disable_local_backup\": true, \"dump_all\": true, \"frequency\": \"x\", \"databases_to_backup\": \"x\", \"database_backup_retention_amount_locally\": 1, \"database_backup_retention_days_locally\": 1, \"database_backup_retention_max_storage_locally\": 1.5, \"database_backup_retention_amount_s3\": 1, \"database_backup_retention_days_s3\": 1, \"database_backup_retention_max_storage_s3\": 1.5, \"timeout\": 1, \"missing_backup_notification_days\": 1, \"s3_storage_id\": 1, \"s3_storage_uuid\": \"x\", \"s3_storage_uuids\": [\"x\"], \"database_type\": \"x\", \"database_id\": 1, \"executions\": [{}], \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
 	}))
 	defer srv.Close()
 
@@ -188,14 +188,32 @@ func TestGeneratedDatabaseUpdateBackup(t *testing.T) {
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateBackup(context.Background(), "p-uuid", "p-scheduled-backup-uuid", &UpdateBackupRequest{})
+	err := x.UpdateBackup(context.Background(), "p-uuid", "p-scheduled-backup-uuid", func() *UpdateBackupRequest {
+		b := &UpdateBackupRequest{}
+		if err := json.Unmarshal([]byte("{\"save_s3\": true, \"disable_local_backup\": true, \"s3_storage_uuid\": \"x\", \"s3_storage_uuids\": [\"x\"], \"backup_now\": true, \"enabled\": true, \"databases_to_backup\": \"x\", \"dump_all\": true, \"frequency\": \"x\", \"database_backup_retention_amount_locally\": 1, \"database_backup_retention_days_locally\": 1, \"database_backup_retention_max_storage_locally\": 1.5, \"database_backup_retention_amount_s3\": 1, \"database_backup_retention_days_s3\": 1, \"database_backup_retention_max_storage_s3\": 1.5, \"timeout\": 1, \"missing_backup_notification_days\": 1}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateBackup(context.Background(), "", "p-scheduled-backup-uuid", &UpdateBackupRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateBackupRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateBackup(context.Background(), "p-uuid", "p-scheduled-backup-uuid", &UpdateBackupRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateBackup(context.Background(), "", "p-scheduled-backup-uuid", func() *UpdateBackupRequest {
+		b := &UpdateBackupRequest{}
+		if err := json.Unmarshal([]byte("{\"save_s3\": true, \"disable_local_backup\": true, \"s3_storage_uuid\": \"x\", \"s3_storage_uuids\": [\"x\"], \"backup_now\": true, \"enabled\": true, \"databases_to_backup\": \"x\", \"dump_all\": true, \"frequency\": \"x\", \"database_backup_retention_amount_locally\": 1, \"database_backup_retention_days_locally\": 1, \"database_backup_retention_max_storage_locally\": 1.5, \"database_backup_retention_amount_s3\": 1, \"database_backup_retention_days_s3\": 1, \"database_backup_retention_max_storage_s3\": 1.5, \"timeout\": 1, \"missing_backup_notification_days\": 1}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -216,12 +234,13 @@ func TestGeneratedDatabaseCreateClickhouse(t *testing.T) {
 		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
 			t.Errorf("body is not JSON: %s", b)
 		}
-		w.WriteHeader(200)
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"internal_db_url\": \"x\", \"external_db_url\": \"x\"}")
 	}))
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.CreateClickhouse(context.Background(), &CreateClickhouseRequest{})
+	_, err := x.CreateClickhouse(context.Background(), &CreateClickhouseRequest{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -243,12 +262,13 @@ func TestGeneratedDatabaseCreateInfluxDB(t *testing.T) {
 		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
 			t.Errorf("body is not JSON: %s", b)
 		}
-		w.WriteHeader(200)
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"internal_db_url\": \"x\", \"external_db_url\": \"x\"}")
 	}))
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.CreateInfluxDB(context.Background(), &CreateInfluxDBRequest{})
+	_, err := x.CreateInfluxDB(context.Background(), &CreateInfluxDBRequest{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -270,12 +290,13 @@ func TestGeneratedDatabaseCreateDragonfly(t *testing.T) {
 		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
 			t.Errorf("body is not JSON: %s", b)
 		}
-		w.WriteHeader(200)
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"internal_db_url\": \"x\", \"external_db_url\": \"x\"}")
 	}))
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.CreateDragonfly(context.Background(), &CreateDragonflyRequest{})
+	_, err := x.CreateDragonfly(context.Background(), &CreateDragonflyRequest{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -297,12 +318,13 @@ func TestGeneratedDatabaseCreateKeyDB(t *testing.T) {
 		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
 			t.Errorf("body is not JSON: %s", b)
 		}
-		w.WriteHeader(200)
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"internal_db_url\": \"x\", \"external_db_url\": \"x\"}")
 	}))
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.CreateKeyDB(context.Background(), &CreateKeyDBRequest{})
+	_, err := x.CreateKeyDB(context.Background(), &CreateKeyDBRequest{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -324,12 +346,13 @@ func TestGeneratedDatabaseCreateMongoDB(t *testing.T) {
 		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
 			t.Errorf("body is not JSON: %s", b)
 		}
-		w.WriteHeader(200)
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"internal_db_url\": \"x\", \"external_db_url\": \"x\"}")
 	}))
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.CreateMongoDB(context.Background(), &CreateMongoDBRequest{})
+	_, err := x.CreateMongoDB(context.Background(), &CreateMongoDBRequest{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -351,12 +374,13 @@ func TestGeneratedDatabaseCreateSQLite(t *testing.T) {
 		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
 			t.Errorf("body is not JSON: %s", b)
 		}
-		w.WriteHeader(200)
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"internal_db_url\": \"x\", \"external_db_url\": \"x\"}")
 	}))
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.CreateSQLite(context.Background(), &CreateSQLiteRequest{})
+	_, err := x.CreateSQLite(context.Background(), &CreateSQLiteRequest{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -606,14 +630,32 @@ func TestGeneratedDatabaseUpdateEnv(t *testing.T) {
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateEnv(context.Background(), "p-uuid", &UpdateEnvRequest{})
+	_, err := x.UpdateEnv(context.Background(), "p-uuid", func() *UpdateEnvRequest {
+		b := &UpdateEnvRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"is_runtime\": true, \"is_buildtime\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.UpdateEnv(context.Background(), "", &UpdateEnvRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateEnvRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateEnv(context.Background(), "p-uuid", &UpdateEnvRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if _, err := x.UpdateEnv(context.Background(), "", func() *UpdateEnvRequest {
+		b := &UpdateEnvRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"is_runtime\": true, \"is_buildtime\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -640,14 +682,32 @@ func TestGeneratedDatabaseUpdateEnvsBulk(t *testing.T) {
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateEnvsBulk(context.Background(), "p-uuid", &UpdateEnvsBulkRequest{})
+	_, err := x.UpdateEnvsBulk(context.Background(), "p-uuid", func() *UpdateEnvsBulkRequest {
+		b := &UpdateEnvsBulkRequest{}
+		if err := json.Unmarshal([]byte("{\"data\": [{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"is_runtime\": true, \"is_buildtime\": true, \"comment\": \"x\"}]}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.UpdateEnvsBulk(context.Background(), "", &UpdateEnvsBulkRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateEnvsBulkRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateEnvsBulk(context.Background(), "p-uuid", &UpdateEnvsBulkRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if _, err := x.UpdateEnvsBulk(context.Background(), "", func() *UpdateEnvsBulkRequest {
+		b := &UpdateEnvsBulkRequest{}
+		if err := json.Unmarshal([]byte("{\"data\": [{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"is_runtime\": true, \"is_buildtime\": true, \"comment\": \"x\"}]}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -764,14 +824,32 @@ func TestGeneratedDatabaseUpdateStorage(t *testing.T) {
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateStorage(context.Background(), "p-uuid", &UpdateStorageRequest{})
+	_, err := x.UpdateStorage(context.Background(), "p-uuid", func() *UpdateStorageRequest {
+		b := &UpdateStorageRequest{}
+		if err := json.Unmarshal([]byte("{\"uuid\": \"x\", \"id\": 1, \"type\": \"persistent\", \"is_preview_suffix_enabled\": true, \"name\": \"x\", \"mount_path\": \"x\", \"content\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.UpdateStorage(context.Background(), "", &UpdateStorageRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateStorageRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateStorage(context.Background(), "p-uuid", &UpdateStorageRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if _, err := x.UpdateStorage(context.Background(), "", func() *UpdateStorageRequest {
+		b := &UpdateStorageRequest{}
+		if err := json.Unmarshal([]byte("{\"uuid\": \"x\", \"id\": 1, \"type\": \"persistent\", \"is_preview_suffix_enabled\": true, \"name\": \"x\", \"mount_path\": \"x\", \"content\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

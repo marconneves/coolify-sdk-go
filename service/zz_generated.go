@@ -1039,6 +1039,9 @@ func (x *ServiceInstance) UpdateScheduledTask(ctx context.Context, uuid string, 
 	if taskUUID == "" {
 		return nil, errors.New("coolify: task_uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -1120,6 +1123,9 @@ func (x *ServiceInstance) UpdateApplication(ctx context.Context, uuid string, ap
 	}
 	if appUUID == "" {
 		return nil, errors.New("coolify: app_uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {
@@ -1292,6 +1298,9 @@ func (x *ServiceInstance) UpdateDatabase(ctx context.Context, uuid string, datab
 	if databaseUUID == "" {
 		return nil, errors.New("coolify: database_uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -1432,6 +1441,9 @@ func (x *ServiceInstance) Update(ctx context.Context, uuid string, body *UpdateR
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -1496,6 +1508,9 @@ func (x *ServiceInstance) UpdateEnv(ctx context.Context, uuid string, body *Upda
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -1513,6 +1528,9 @@ func (x *ServiceInstance) UpdateEnv(ctx context.Context, uuid string, body *Upda
 func (x *ServiceInstance) UpdateEnvsBulk(ctx context.Context, uuid string, body *UpdateEnvsBulkRequest) ([]models.EnvironmentVariable, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {
@@ -1670,6 +1688,9 @@ func (x *ServiceInstance) CreateStorage(ctx context.Context, uuid string, body *
 func (x *ServiceInstance) UpdateStorage(ctx context.Context, uuid string, body *UpdateStorageRequest) (json.RawMessage, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {

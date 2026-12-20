@@ -378,6 +378,14 @@ type CreateDnsRecordRequest struct {
 	Address *string `json:"address,omitempty"`
 }
 
+// Returned by the database create endpoints. The URLs are only sent to tokens that can read secrets.
+type CreatedDatabase struct {
+	UUID          *string `json:"uuid,omitempty"`
+	InternalDBURL *string `json:"internal_db_url,omitempty"`
+	// Only when the database is public.
+	ExternalDBURL *string `json:"external_db_url,omitempty"`
+}
+
 // Standalone database. The fields that start with an engine name (for example postgres_ or redis_) are only returned for that engine. Passwords, connection URLs and init_scripts are only returned for tokens with the read:sensitive or root ability.
 type Database struct {
 	UUID *string `json:"uuid,omitempty"`
@@ -871,6 +879,42 @@ type ResourceVulnerabilitiesPagination struct {
 	Page    *int `json:"page,omitempty"`
 	PerPage *int `json:"per_page,omitempty"`
 	Total   *int `json:"total,omitempty"`
+}
+
+// A scheduled backup configuration of a database (GET /databases/{uuid}/backups).
+type ScheduledDatabaseBackup struct {
+	ID   *int    `json:"id,omitempty"`
+	UUID *string `json:"uuid,omitempty"`
+	// Nullable.
+	Description        *string `json:"description,omitempty"`
+	Enabled            *bool   `json:"enabled,omitempty"`
+	SaveS3             *bool   `json:"save_s3,omitempty"`
+	DisableLocalBackup *bool   `json:"disable_local_backup,omitempty"`
+	DumpAll            *bool   `json:"dump_all,omitempty"`
+	Frequency          *string `json:"frequency,omitempty"`
+	// Nullable.
+	DatabasesToBackup                    *string `json:"databases_to_backup,omitempty"`
+	DatabaseBackupRetentionAmountLocally *int    `json:"database_backup_retention_amount_locally,omitempty"`
+	DatabaseBackupRetentionDaysLocally   *int    `json:"database_backup_retention_days_locally,omitempty"`
+	// Decimal; Coolify sends it as a number or as a string.
+	DatabaseBackupRetentionMaxStorageLocally json.RawMessage `json:"database_backup_retention_max_storage_locally,omitempty"`
+	DatabaseBackupRetentionAmountS3          *int            `json:"database_backup_retention_amount_s3,omitempty"`
+	DatabaseBackupRetentionDaysS3            *int            `json:"database_backup_retention_days_s3,omitempty"`
+	// Decimal; Coolify sends it as a number or as a string.
+	DatabaseBackupRetentionMaxStorageS3 json.RawMessage `json:"database_backup_retention_max_storage_s3,omitempty"`
+	Timeout                             *int            `json:"timeout,omitempty"`
+	MissingBackupNotificationDays       *int            `json:"missing_backup_notification_days,omitempty"`
+	// Nullable.
+	S3StorageID *int `json:"s3_storage_id,omitempty"`
+	// Primary S3 destination. Nullable.
+	S3StorageUUID *string `json:"s3_storage_uuid,omitempty"`
+	// Every S3 destination, primary first.
+	S3StorageUuids []string          `json:"s3_storage_uuids,omitempty"`
+	DatabaseType   *string           `json:"database_type,omitempty"`
+	DatabaseID     *int              `json:"database_id,omitempty"`
+	Executions     []json.RawMessage `json:"executions,omitempty"`
+	CreatedAt      *string           `json:"created_at,omitempty"`
+	UpdatedAt      *string           `json:"updated_at,omitempty"`
 }
 
 // Scheduled Task model

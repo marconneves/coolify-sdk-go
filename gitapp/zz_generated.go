@@ -350,6 +350,9 @@ func (x *GitAppInstance) DeleteGithubApp(ctx context.Context, githubAppID int) (
 //
 // PATCH /api/v1/github-apps/{github_app_id} (operationId: updateGithubApp)
 func (x *GitAppInstance) UpdateGithubApp(ctx context.Context, githubAppID int, body *UpdateGithubAppRequest) (*UpdateGithubAppResponse, error) {
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -402,6 +405,9 @@ func (x *GitAppInstance) DeleteGitlabApp(ctx context.Context, gitlabAppID int) (
 //
 // PATCH /api/v1/gitlab-apps/{gitlab_app_id} (operationId: updateGitlabApp)
 func (x *GitAppInstance) UpdateGitlabApp(ctx context.Context, gitlabAppID int, body *UpdateGitlabAppRequest) (*UpdateGitlabAppResponse, error) {
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body

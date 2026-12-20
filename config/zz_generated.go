@@ -246,6 +246,9 @@ func (x *ConfigInstance) UpdateLink(ctx context.Context, uuid string, body *Upda
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
+	}
 	var in any
 	if body != nil {
 		in = body

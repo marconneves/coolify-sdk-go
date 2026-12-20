@@ -84,6 +84,9 @@ func (x *TagInstance) Update(ctx context.Context, uuid string, body *UpdateReque
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body

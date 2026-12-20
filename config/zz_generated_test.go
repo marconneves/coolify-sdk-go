@@ -245,14 +245,32 @@ func TestGeneratedConfigUpdateLink(t *testing.T) {
 	defer srv.Close()
 
 	x := &ConfigInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateLink(context.Background(), "p-uuid", &UpdateLinkRequest{})
+	err := x.UpdateLink(context.Background(), "p-uuid", func() *UpdateLinkRequest {
+		b := &UpdateLinkRequest{}
+		if err := json.Unmarshal([]byte("{\"auto_apply\": true, \"server_uuid\": \"x\", \"destination_uuid\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateLink(context.Background(), "", &UpdateLinkRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateLinkRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateLink(context.Background(), "p-uuid", &UpdateLinkRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateLink(context.Background(), "", func() *UpdateLinkRequest {
+		b := &UpdateLinkRequest{}
+		if err := json.Unmarshal([]byte("{\"auto_apply\": true, \"server_uuid\": \"x\", \"destination_uuid\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

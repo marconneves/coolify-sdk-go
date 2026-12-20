@@ -421,6 +421,7 @@ def generate_operation(gen, path, verb, op, route, tc, tests):
             body_type = tc.model(sch["$ref"].split("/")[-1])
         else:
             body_type = tc.struct(tname + "Request", sch, "req")
+        req_sample = gen.sample(sch)
         args.append("body *%s" % body_type)
 
     # response
@@ -483,6 +484,11 @@ def generate_operation(gen, path, verb, op, route, tc, tests):
     q = "params.values()" if params_type else "nil"
     inp = "nil"
     if body_type:
+        if verb == "PATCH":
+            # Coolify answers 400 "Empty JSON." to {}: an update without fields is a no-op.
+            noop = {"none": "nil", "ptr": "nil, nil"}.get(resp_kind, zero + "nil")
+            body += "\tif empty, err := client.IsEmptyJSONObject(body); err != nil || empty {\n\t\treturn %s\n\t}\n" % noop
+            tc.imports.add("github.com/marconneves/coolify-sdk-go/client")
         body += "\tvar in any\n\tif body != nil {\n\t\tin = body\n\t}\n"
         inp = "in"
     call = "x.client.Do(ctx, %s, %s, %s, %s, %%s)" % (go_string(verb), path_expr, q, inp)
@@ -524,8 +530,15 @@ def generate_operation(gen, path, verb, op, route, tc, tests):
             query_check = "\t\tif got := r.URL.Query().Get(%s); got != %s {\n\t\t\tt.Errorf(\"query %s = %%q, want %%q\", got, %s)\n\t\t}\n" % (
                 go_string(qp["name"]), go_string(expect), qp["name"], go_string(expect))
     body_check = ""
+    patch_noop = ""
     if body_type:
-        call_args.append("&%s{}" % body_type)
+        if verb == "PATCH" and isinstance(req_sample, dict) and req_sample:
+            call_args.append("func() *%s { b := &%s{}; if err := json.Unmarshal([]byte(%s), b); err != nil { t.Fatal(err) }; return b }()" % (
+                body_type, body_type, go_string(json.dumps(req_sample))))
+            patch_noop = ("\t// An update without fields is not sent (Coolify answers 400 \"Empty JSON.\").\n"
+                          "\tif %%s := x.%s(%s); err != nil || hits != 1 {\n\t\tt.Fatalf(\"empty update: err=%%%%v hits=%%%%d\", err, hits)\n\t}\n")
+        else:
+            call_args.append("&%s{}" % body_type)
         body_check = ("\t\tif ct := r.Header.Get(\"Content-Type\"); ct != \"application/json\" {\n\t\t\tt.Errorf(\"content-type = %q\", ct)\n\t\t}\n"
                       "\t\tif b, _ := io.ReadAll(r.Body); !json.Valid(b) {\n\t\t\tt.Errorf(\"body is not JSON: %s\", b)\n\t\t}\n")
     if resp_kind == "string":
@@ -550,6 +563,11 @@ def generate_operation(gen, path, verb, op, route, tc, tests):
     lhs = "err" if resp_kind == "none" else "_, err"
     t += "\t%s := x.%s(%s)\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %%v\", err)\n\t}\n" % (lhs, method, ", ".join(call_args))
     t += "\tif hits != 1 {\n\t\tt.Fatalf(\"server hit %d times, want 1\", hits)\n\t}\n"
+    if patch_noop:
+        empty_args = call_args[:-1] + ["&%s{}" % body_type]
+        t += "\tif empty, _ := client.IsEmptyJSONObject(&%s{}); empty {\n" % body_type
+        t += "\t" + ((patch_noop % (method, ", ".join(empty_args))) % lhs).replace("\n\t", "\n\t\t")
+        t += "\t}\n"
     # empty-uuid validation
     str_params = [i for i, p in enumerate(path_order) if p["gotype"] == "string"]
     if str_params:
@@ -641,10 +659,67 @@ def merge_previous(spec, prev):
                 new.setdefault("properties", {})[k] = v
 
 
+CREATED_DATABASE = {
+    "type": "object",
+    "description": "Returned by the database create endpoints. The URLs are only sent to tokens that can read secrets.",
+    "properties": {
+        "uuid": {"type": "string"},
+        "internal_db_url": {"type": "string"},
+        "external_db_url": {"type": "string", "description": "Only when the database is public."},
+    },
+}
+
+DECIMAL = {"oneOf": [{"type": "number"}, {"type": "string"}], "description": "Decimal; Coolify sends it as a number or as a string."}
+
+SCHEDULED_DATABASE_BACKUP = {
+    "type": "object",
+    "description": "A scheduled backup configuration of a database (GET /databases/{uuid}/backups).",
+    "properties": {
+        "id": {"type": "integer"},
+        "uuid": {"type": "string"},
+        "description": {"type": "string", "nullable": True},
+        "enabled": {"type": "boolean"},
+        "save_s3": {"type": "boolean"},
+        "disable_local_backup": {"type": "boolean"},
+        "dump_all": {"type": "boolean"},
+        "frequency": {"type": "string"},
+        "databases_to_backup": {"type": "string", "nullable": True},
+        "database_backup_retention_amount_locally": {"type": "integer"},
+        "database_backup_retention_days_locally": {"type": "integer"},
+        "database_backup_retention_max_storage_locally": DECIMAL,
+        "database_backup_retention_amount_s3": {"type": "integer"},
+        "database_backup_retention_days_s3": {"type": "integer"},
+        "database_backup_retention_max_storage_s3": DECIMAL,
+        "timeout": {"type": "integer"},
+        "missing_backup_notification_days": {"type": "integer"},
+        "s3_storage_id": {"type": "integer", "nullable": True},
+        "s3_storage_uuid": {"type": "string", "nullable": True, "description": "Primary S3 destination."},
+        "s3_storage_uuids": {"type": "array", "items": {"type": "string"}, "description": "Every S3 destination, primary first."},
+        "database_type": {"type": "string"},
+        "database_id": {"type": "integer"},
+        "executions": {"type": "array", "items": {"type": "object", "additionalProperties": True}},
+        "created_at": {"type": "string", "format": "date-time"},
+        "updated_at": {"type": "string", "format": "date-time"},
+    },
+}
+
+
 def apply_overrides(spec):
     """Fix the OpenAPI document where it diverges from the Coolify controllers."""
+    schemas = spec["components"]["schemas"]
+    schemas.setdefault("CreatedDatabase", CREATED_DATABASE)
+    schemas.setdefault("ScheduledDatabaseBackup", SCHEDULED_DATABASE_BACKUP)
     for path, verb, op in operations(spec):
         oid = op["operationId"]
+        # The create endpoints answer 201 with the uuid; the document says 200 {}.
+        if verb == "POST" and re.match(r"^/databases/[a-z]+$", path):
+            op["responses"].pop("200", None)
+            op["responses"]["201"] = {"description": "Database created.", "content": {"application/json": {
+                "schema": {"$ref": "#/components/schemas/CreatedDatabase"}}}}
+        # The backup list is an array of configurations; the document types it as a string.
+        if oid == "get-database-backups-by-uuid":
+            op["responses"]["200"]["content"] = {"application/json": {"schema": {
+                "type": "array", "items": {"$ref": "#/components/schemas/ScheduledDatabaseBackup"}}}}
         if re.match(r"^(create|update)-envs?-by-(application|database|service)-uuid$", oid):
             sch = op["requestBody"]["content"]["application/json"]["schema"]
             if "data" in sch.get("properties", {}):

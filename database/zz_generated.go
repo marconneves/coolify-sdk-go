@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/marconneves/coolify-sdk-go/client"
 	"github.com/marconneves/coolify-sdk-go/models"
 )
 
@@ -778,13 +779,13 @@ func (x *DatabaseInstance) GetImport(ctx context.Context, uuid string, activityI
 // ListBackups get backups details by database UUID.
 //
 // GET /api/v1/databases/{uuid}/backups (operationId: get-database-backups-by-uuid)
-func (x *DatabaseInstance) ListBackups(ctx context.Context, uuid string) (string, error) {
+func (x *DatabaseInstance) ListBackups(ctx context.Context, uuid string) ([]models.ScheduledDatabaseBackup, error) {
 	if uuid == "" {
-		return "", errors.New("coolify: uuid is required")
+		return nil, errors.New("coolify: uuid is required")
 	}
-	var out string
+	var out []models.ScheduledDatabaseBackup
 	if err := x.client.Do(ctx, "GET", "databases/"+url.PathEscape(uuid)+"/backups", nil, nil, &out); err != nil {
-		return "", err
+		return nil, err
 	}
 	return out, nil
 }
@@ -834,6 +835,9 @@ func (x *DatabaseInstance) UpdateBackup(ctx context.Context, uuid string, schedu
 	if scheduledBackupUUID == "" {
 		return errors.New("coolify: scheduled_backup_uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -844,12 +848,16 @@ func (x *DatabaseInstance) UpdateBackup(ctx context.Context, uuid string, schedu
 // CreateClickhouse create a new Clickhouse database.
 //
 // POST /api/v1/databases/clickhouse (operationId: create-database-clickhouse)
-func (x *DatabaseInstance) CreateClickhouse(ctx context.Context, body *CreateClickhouseRequest) error {
+func (x *DatabaseInstance) CreateClickhouse(ctx context.Context, body *CreateClickhouseRequest) (*models.CreatedDatabase, error) {
 	var in any
 	if body != nil {
 		in = body
 	}
-	return x.client.Do(ctx, "POST", "databases/clickhouse", nil, in, nil)
+	out := new(models.CreatedDatabase)
+	if err := x.client.Do(ctx, "POST", "databases/clickhouse", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // CreateInfluxDB create a new InfluxDB 2.x database.
@@ -857,56 +865,76 @@ func (x *DatabaseInstance) CreateClickhouse(ctx context.Context, body *CreateCli
 // Requires Coolify 4.8.0-rc.2 or later.
 //
 // POST /api/v1/databases/influxdb (operationId: create-database-influxdb)
-func (x *DatabaseInstance) CreateInfluxDB(ctx context.Context, body *CreateInfluxDBRequest) error {
+func (x *DatabaseInstance) CreateInfluxDB(ctx context.Context, body *CreateInfluxDBRequest) (*models.CreatedDatabase, error) {
 	var in any
 	if body != nil {
 		in = body
 	}
-	return x.client.Do(ctx, "POST", "databases/influxdb", nil, in, nil)
+	out := new(models.CreatedDatabase)
+	if err := x.client.Do(ctx, "POST", "databases/influxdb", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // CreateDragonfly create a new DragonFly database.
 //
 // POST /api/v1/databases/dragonfly (operationId: create-database-dragonfly)
-func (x *DatabaseInstance) CreateDragonfly(ctx context.Context, body *CreateDragonflyRequest) error {
+func (x *DatabaseInstance) CreateDragonfly(ctx context.Context, body *CreateDragonflyRequest) (*models.CreatedDatabase, error) {
 	var in any
 	if body != nil {
 		in = body
 	}
-	return x.client.Do(ctx, "POST", "databases/dragonfly", nil, in, nil)
+	out := new(models.CreatedDatabase)
+	if err := x.client.Do(ctx, "POST", "databases/dragonfly", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // CreateKeyDB create a new KeyDB database.
 //
 // POST /api/v1/databases/keydb (operationId: create-database-keydb)
-func (x *DatabaseInstance) CreateKeyDB(ctx context.Context, body *CreateKeyDBRequest) error {
+func (x *DatabaseInstance) CreateKeyDB(ctx context.Context, body *CreateKeyDBRequest) (*models.CreatedDatabase, error) {
 	var in any
 	if body != nil {
 		in = body
 	}
-	return x.client.Do(ctx, "POST", "databases/keydb", nil, in, nil)
+	out := new(models.CreatedDatabase)
+	if err := x.client.Do(ctx, "POST", "databases/keydb", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // CreateMongoDB create a new MongoDB database.
 //
 // POST /api/v1/databases/mongodb (operationId: create-database-mongodb)
-func (x *DatabaseInstance) CreateMongoDB(ctx context.Context, body *CreateMongoDBRequest) error {
+func (x *DatabaseInstance) CreateMongoDB(ctx context.Context, body *CreateMongoDBRequest) (*models.CreatedDatabase, error) {
 	var in any
 	if body != nil {
 		in = body
 	}
-	return x.client.Do(ctx, "POST", "databases/mongodb", nil, in, nil)
+	out := new(models.CreatedDatabase)
+	if err := x.client.Do(ctx, "POST", "databases/mongodb", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // CreateSQLite create a new SQLite database.
 //
 // POST /api/v1/databases/sqlite (operationId: create-database-sqlite)
-func (x *DatabaseInstance) CreateSQLite(ctx context.Context, body *CreateSQLiteRequest) error {
+func (x *DatabaseInstance) CreateSQLite(ctx context.Context, body *CreateSQLiteRequest) (*models.CreatedDatabase, error) {
 	var in any
 	if body != nil {
 		in = body
 	}
-	return x.client.Do(ctx, "POST", "databases/sqlite", nil, in, nil)
+	out := new(models.CreatedDatabase)
+	if err := x.client.Do(ctx, "POST", "databases/sqlite", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // Logs get database logs by UUID. Requires the `read:sensitive` or `root` token ability.
@@ -1031,6 +1059,9 @@ func (x *DatabaseInstance) UpdateEnv(ctx context.Context, uuid string, body *Upd
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -1048,6 +1079,9 @@ func (x *DatabaseInstance) UpdateEnv(ctx context.Context, uuid string, body *Upd
 func (x *DatabaseInstance) UpdateEnvsBulk(ctx context.Context, uuid string, body *UpdateEnvsBulkRequest) ([]models.EnvironmentVariable, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {
@@ -1115,6 +1149,9 @@ func (x *DatabaseInstance) CreateStorage(ctx context.Context, uuid string, body 
 func (x *DatabaseInstance) UpdateStorage(ctx context.Context, uuid string, body *UpdateStorageRequest) (json.RawMessage, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {

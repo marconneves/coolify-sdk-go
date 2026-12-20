@@ -485,6 +485,9 @@ func (x *CloudProviderInstance) UpdateInitScript(ctx context.Context, uuid strin
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -552,6 +555,9 @@ func (x *CloudProviderInstance) DeleteToken(ctx context.Context, uuid string) (*
 func (x *CloudProviderInstance) UpdateToken(ctx context.Context, uuid string, body *UpdateTokenRequest) (*UpdateTokenResponse, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {

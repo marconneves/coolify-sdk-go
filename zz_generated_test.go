@@ -281,14 +281,32 @@ func TestGeneratedProjectUpdateEnvironment(t *testing.T) {
 	defer srv.Close()
 
 	x := &ProjectInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateEnvironment(context.Background(), "p-uuid", "p-environment-name-or-uuid", &ProjectUpdateEnvironmentRequest{})
+	_, err := x.UpdateEnvironment(context.Background(), "p-uuid", "p-environment-name-or-uuid", func() *ProjectUpdateEnvironmentRequest {
+		b := &ProjectUpdateEnvironmentRequest{}
+		if err := json.Unmarshal([]byte("{\"name\": \"x\", \"description\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.UpdateEnvironment(context.Background(), "", "p-environment-name-or-uuid", &ProjectUpdateEnvironmentRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&ProjectUpdateEnvironmentRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateEnvironment(context.Background(), "p-uuid", "p-environment-name-or-uuid", &ProjectUpdateEnvironmentRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if _, err := x.UpdateEnvironment(context.Background(), "", "p-environment-name-or-uuid", func() *ProjectUpdateEnvironmentRequest {
+		b := &ProjectUpdateEnvironmentRequest{}
+		if err := json.Unmarshal([]byte("{\"name\": \"x\", \"description\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -406,12 +424,24 @@ func TestGeneratedTeamUpdateSharedEnv(t *testing.T) {
 	defer srv.Close()
 
 	x := &TeamInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateSharedEnv(context.Background(), 7, &models.SharedEnvironmentVariableUpdateRequest{})
+	err := x.UpdateSharedEnv(context.Background(), 7, func() *models.SharedEnvironmentVariableUpdateRequest {
+		b := &models.SharedEnvironmentVariableUpdateRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if empty, _ := client.IsEmptyJSONObject(&models.SharedEnvironmentVariableUpdateRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateSharedEnv(context.Background(), 7, &models.SharedEnvironmentVariableUpdateRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
 	}
 }
 
@@ -521,14 +551,32 @@ func TestGeneratedProjectUpdateSharedEnv(t *testing.T) {
 	defer srv.Close()
 
 	x := &ProjectInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateSharedEnv(context.Background(), "p-uuid", 7, &models.SharedEnvironmentVariableUpdateRequest{})
+	err := x.UpdateSharedEnv(context.Background(), "p-uuid", 7, func() *models.SharedEnvironmentVariableUpdateRequest {
+		b := &models.SharedEnvironmentVariableUpdateRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateSharedEnv(context.Background(), "", 7, &models.SharedEnvironmentVariableUpdateRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&models.SharedEnvironmentVariableUpdateRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateSharedEnv(context.Background(), "p-uuid", 7, &models.SharedEnvironmentVariableUpdateRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateSharedEnv(context.Background(), "", 7, func() *models.SharedEnvironmentVariableUpdateRequest {
+		b := &models.SharedEnvironmentVariableUpdateRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -642,14 +690,32 @@ func TestGeneratedProjectUpdateEnvironmentSharedEnv(t *testing.T) {
 	defer srv.Close()
 
 	x := &ProjectInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateEnvironmentSharedEnv(context.Background(), "p-uuid", "p-environment-name-or-uuid", 7, &models.SharedEnvironmentVariableUpdateRequest{})
+	err := x.UpdateEnvironmentSharedEnv(context.Background(), "p-uuid", "p-environment-name-or-uuid", 7, func() *models.SharedEnvironmentVariableUpdateRequest {
+		b := &models.SharedEnvironmentVariableUpdateRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateEnvironmentSharedEnv(context.Background(), "", "p-environment-name-or-uuid", 7, &models.SharedEnvironmentVariableUpdateRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&models.SharedEnvironmentVariableUpdateRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateEnvironmentSharedEnv(context.Background(), "p-uuid", "p-environment-name-or-uuid", 7, &models.SharedEnvironmentVariableUpdateRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateEnvironmentSharedEnv(context.Background(), "", "p-environment-name-or-uuid", 7, func() *models.SharedEnvironmentVariableUpdateRequest {
+		b := &models.SharedEnvironmentVariableUpdateRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -698,12 +764,24 @@ func TestGeneratedTeamUpdateCurrent(t *testing.T) {
 	defer srv.Close()
 
 	x := &TeamInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateCurrent(context.Background(), &TeamUpdateCurrentRequest{})
+	_, err := x.UpdateCurrent(context.Background(), func() *TeamUpdateCurrentRequest {
+		b := &TeamUpdateCurrentRequest{}
+		if err := json.Unmarshal([]byte("{\"is_build_server_fallback_enabled\": true, \"scan_images_on_new_servers\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if empty, _ := client.IsEmptyJSONObject(&TeamUpdateCurrentRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateCurrent(context.Background(), &TeamUpdateCurrentRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
 	}
 }
 

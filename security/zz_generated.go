@@ -213,6 +213,9 @@ func (x *SecurityInstance) UpdateIntegrationToken(ctx context.Context, uuid stri
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -277,6 +280,9 @@ func (x *SecurityInstance) SetSecretManagerSource(ctx context.Context, resourceT
 	}
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
 	}
 	var in any
 	if body != nil {

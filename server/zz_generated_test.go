@@ -62,14 +62,32 @@ func TestGeneratedServerUpdateCloudflareTunnel(t *testing.T) {
 	defer srv.Close()
 
 	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateCloudflareTunnel(context.Background(), "p-uuid", &UpdateCloudflareTunnelRequest{})
+	err := x.UpdateCloudflareTunnel(context.Background(), "p-uuid", func() *UpdateCloudflareTunnelRequest {
+		b := &UpdateCloudflareTunnelRequest{}
+		if err := json.Unmarshal([]byte("{\"is_cloudflare_tunnel\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateCloudflareTunnel(context.Background(), "", &UpdateCloudflareTunnelRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateCloudflareTunnelRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateCloudflareTunnel(context.Background(), "p-uuid", &UpdateCloudflareTunnelRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateCloudflareTunnel(context.Background(), "", func() *UpdateCloudflareTunnelRequest {
+		b := &UpdateCloudflareTunnelRequest{}
+		if err := json.Unmarshal([]byte("{\"is_cloudflare_tunnel\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -178,14 +196,32 @@ func TestGeneratedServerUpdateDockerCleanup(t *testing.T) {
 	defer srv.Close()
 
 	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateDockerCleanup(context.Background(), "p-uuid", &UpdateDockerCleanupRequest{})
+	_, err := x.UpdateDockerCleanup(context.Background(), "p-uuid", func() *UpdateDockerCleanupRequest {
+		b := &UpdateDockerCleanupRequest{}
+		if err := json.Unmarshal([]byte("{\"docker_cleanup_frequency\": \"x\", \"docker_cleanup_threshold\": 1, \"force_docker_cleanup\": true, \"delete_unused_volumes\": true, \"delete_unused_networks\": true, \"disable_application_image_retention\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.UpdateDockerCleanup(context.Background(), "", &UpdateDockerCleanupRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateDockerCleanupRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateDockerCleanup(context.Background(), "p-uuid", &UpdateDockerCleanupRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if _, err := x.UpdateDockerCleanup(context.Background(), "", func() *UpdateDockerCleanupRequest {
+		b := &UpdateDockerCleanupRequest{}
+		if err := json.Unmarshal([]byte("{\"docker_cleanup_frequency\": \"x\", \"docker_cleanup_threshold\": 1, \"force_docker_cleanup\": true, \"delete_unused_volumes\": true, \"delete_unused_networks\": true, \"disable_application_image_retention\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -422,14 +458,32 @@ func TestGeneratedServerUpdateImageScanning(t *testing.T) {
 	defer srv.Close()
 
 	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateImageScanning(context.Background(), "p-uuid", &UpdateImageScanningRequest{})
+	err := x.UpdateImageScanning(context.Background(), "p-uuid", func() *UpdateImageScanningRequest {
+		b := &UpdateImageScanningRequest{}
+		if err := json.Unmarshal([]byte("{\"is_image_scan_enabled\": true, \"image_scan_memory_mb\": 1, \"image_scan_syft_timeout\": 1, \"image_scan_grype_timeout\": 1, \"image_scan_cpus\": 1.5, \"image_rescan_days\": 1}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateImageScanning(context.Background(), "", &UpdateImageScanningRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateImageScanningRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateImageScanning(context.Background(), "p-uuid", &UpdateImageScanningRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateImageScanning(context.Background(), "", func() *UpdateImageScanningRequest {
+		b := &UpdateImageScanningRequest{}
+		if err := json.Unmarshal([]byte("{\"is_image_scan_enabled\": true, \"image_scan_memory_mb\": 1, \"image_scan_syft_timeout\": 1, \"image_scan_grype_timeout\": 1, \"image_scan_cpus\": 1.5, \"image_rescan_days\": 1}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -483,14 +537,32 @@ func TestGeneratedServerUpdateLogDrains(t *testing.T) {
 	defer srv.Close()
 
 	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateLogDrains(context.Background(), "p-uuid", &UpdateLogDrainsRequest{})
+	err := x.UpdateLogDrains(context.Background(), "p-uuid", func() *UpdateLogDrainsRequest {
+		b := &UpdateLogDrainsRequest{}
+		if err := json.Unmarshal([]byte("{\"is_logdrain_newrelic_enabled\": true, \"logdrain_newrelic_license_key\": \"x\", \"logdrain_newrelic_base_uri\": \"x\", \"is_logdrain_axiom_enabled\": true, \"logdrain_axiom_dataset_name\": \"x\", \"logdrain_axiom_domain\": \"x\", \"logdrain_axiom_api_key\": \"x\", \"is_logdrain_custom_enabled\": true, \"logdrain_custom_config\": \"x\", \"logdrain_custom_config_parser\": \"x\", \"is_logdrain_cloudwatch_enabled\": true, \"logdrain_cloudwatch_region\": \"x\", \"logdrain_cloudwatch_group\": \"x\", \"logdrain_cloudwatch_stream_prefix\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateLogDrains(context.Background(), "", &UpdateLogDrainsRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateLogDrainsRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateLogDrains(context.Background(), "p-uuid", &UpdateLogDrainsRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateLogDrains(context.Background(), "", func() *UpdateLogDrainsRequest {
+		b := &UpdateLogDrainsRequest{}
+		if err := json.Unmarshal([]byte("{\"is_logdrain_newrelic_enabled\": true, \"logdrain_newrelic_license_key\": \"x\", \"logdrain_newrelic_base_uri\": \"x\", \"is_logdrain_axiom_enabled\": true, \"logdrain_axiom_dataset_name\": \"x\", \"logdrain_axiom_domain\": \"x\", \"logdrain_axiom_api_key\": \"x\", \"is_logdrain_custom_enabled\": true, \"logdrain_custom_config\": \"x\", \"logdrain_custom_config_parser\": \"x\", \"is_logdrain_cloudwatch_enabled\": true, \"logdrain_cloudwatch_region\": \"x\", \"logdrain_cloudwatch_group\": \"x\", \"logdrain_cloudwatch_stream_prefix\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -576,14 +648,32 @@ func TestGeneratedServerUpdateProxy(t *testing.T) {
 	defer srv.Close()
 
 	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateProxy(context.Background(), "p-uuid", &UpdateProxyRequest{})
+	_, err := x.UpdateProxy(context.Background(), "p-uuid", func() *UpdateProxyRequest {
+		b := &UpdateProxyRequest{}
+		if err := json.Unmarshal([]byte("{\"redirect_enabled\": true, \"redirect_url\": \"x\", \"unknown_host_status\": 1, \"proxy_error_page\": \"x\", \"generate_exact_labels\": true, \"traefik_certificate_resolver\": \"x\", \"proxy_type\": \"traefik\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.UpdateProxy(context.Background(), "", &UpdateProxyRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateProxyRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateProxy(context.Background(), "p-uuid", &UpdateProxyRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if _, err := x.UpdateProxy(context.Background(), "", func() *UpdateProxyRequest {
+		b := &UpdateProxyRequest{}
+		if err := json.Unmarshal([]byte("{\"redirect_enabled\": true, \"redirect_url\": \"x\", \"unknown_host_status\": 1, \"proxy_error_page\": \"x\", \"generate_exact_labels\": true, \"traefik_certificate_resolver\": \"x\", \"proxy_type\": \"traefik\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -699,14 +789,32 @@ func TestGeneratedServerUpdateSentinel(t *testing.T) {
 	defer srv.Close()
 
 	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateSentinel(context.Background(), "p-uuid", &UpdateSentinelRequest{})
+	err := x.UpdateSentinel(context.Background(), "p-uuid", func() *UpdateSentinelRequest {
+		b := &UpdateSentinelRequest{}
+		if err := json.Unmarshal([]byte("{\"is_metrics_enabled\": true, \"is_sentinel_debug_enabled\": true, \"sentinel_token\": \"x\", \"sentinel_metrics_refresh_rate_seconds\": 1, \"sentinel_metrics_history_days\": 1, \"sentinel_push_interval_seconds\": 1, \"sentinel_custom_url\": \"x\", \"is_sentinel_pull_enabled\": true, \"traffic_topn\": 1, \"traffic_sample_threshold\": 1, \"traffic_retention_1h_days\": 1, \"traffic_retention_1d_days\": 1, \"is_geoip_enabled\": true, \"geoip_refresh_days\": 1, \"geoip_maxmind_license_key\": \"x\", \"traffic_ip_mode\": \"full\", \"is_container_log_archive_enabled\": true, \"log_archive_max_file_mb\": 1, \"log_archive_max_total_mb\": 1, \"log_archive_retention_days\": 1}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateSentinel(context.Background(), "", &UpdateSentinelRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&UpdateSentinelRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateSentinel(context.Background(), "p-uuid", &UpdateSentinelRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateSentinel(context.Background(), "", func() *UpdateSentinelRequest {
+		b := &UpdateSentinelRequest{}
+		if err := json.Unmarshal([]byte("{\"is_metrics_enabled\": true, \"is_sentinel_debug_enabled\": true, \"sentinel_token\": \"x\", \"sentinel_metrics_refresh_rate_seconds\": 1, \"sentinel_metrics_history_days\": 1, \"sentinel_push_interval_seconds\": 1, \"sentinel_custom_url\": \"x\", \"is_sentinel_pull_enabled\": true, \"traffic_topn\": 1, \"traffic_sample_threshold\": 1, \"traffic_retention_1h_days\": 1, \"traffic_retention_1d_days\": 1, \"is_geoip_enabled\": true, \"geoip_refresh_days\": 1, \"geoip_maxmind_license_key\": \"x\", \"traffic_ip_mode\": \"full\", \"is_container_log_archive_enabled\": true, \"log_archive_max_file_mb\": 1, \"log_archive_max_total_mb\": 1, \"log_archive_retention_days\": 1}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -1034,14 +1142,32 @@ func TestGeneratedServerUpdateSharedEnv(t *testing.T) {
 	defer srv.Close()
 
 	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.UpdateSharedEnv(context.Background(), "p-uuid", 7, &models.SharedEnvironmentVariableUpdateRequest{})
+	err := x.UpdateSharedEnv(context.Background(), "p-uuid", 7, func() *models.SharedEnvironmentVariableUpdateRequest {
+		b := &models.SharedEnvironmentVariableUpdateRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.UpdateSharedEnv(context.Background(), "", 7, &models.SharedEnvironmentVariableUpdateRequest{}); err == nil {
+	if empty, _ := client.IsEmptyJSONObject(&models.SharedEnvironmentVariableUpdateRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if err := x.UpdateSharedEnv(context.Background(), "p-uuid", 7, &models.SharedEnvironmentVariableUpdateRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
+	}
+	if err := x.UpdateSharedEnv(context.Background(), "", 7, func() *models.SharedEnvironmentVariableUpdateRequest {
+		b := &models.SharedEnvironmentVariableUpdateRequest{}
+		if err := json.Unmarshal([]byte("{\"key\": \"x\", \"value\": \"x\", \"is_literal\": true, \"is_multiline\": true, \"is_shown_once\": true, \"comment\": \"x\"}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}()); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/marconneves/coolify-sdk-go/client"
 	"github.com/marconneves/coolify-sdk-go/models"
 )
 
@@ -563,6 +564,9 @@ func (x *ServerInstance) UpdateCloudflareTunnel(ctx context.Context, uuid string
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -610,6 +614,9 @@ func (x *ServerInstance) GetDockerCleanup(ctx context.Context, uuid string) (*Ge
 func (x *ServerInstance) UpdateDockerCleanup(ctx context.Context, uuid string, body *UpdateDockerCleanupRequest) (*UpdateDockerCleanupResponse, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {
@@ -741,6 +748,9 @@ func (x *ServerInstance) UpdateImageScanning(ctx context.Context, uuid string, b
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
 	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
+	}
 	var in any
 	if body != nil {
 		in = body
@@ -768,6 +778,9 @@ func (x *ServerInstance) GetLogDrains(ctx context.Context, uuid string) (*GetLog
 func (x *ServerInstance) UpdateLogDrains(ctx context.Context, uuid string, body *UpdateLogDrainsRequest) error {
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
 	}
 	var in any
 	if body != nil {
@@ -812,6 +825,9 @@ func (x *ServerInstance) GetProxy(ctx context.Context, uuid string) (*GetProxyRe
 func (x *ServerInstance) UpdateProxy(ctx context.Context, uuid string, body *UpdateProxyRequest) (*UpdateProxyResponse, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil, nil
 	}
 	var in any
 	if body != nil {
@@ -876,6 +892,9 @@ func (x *ServerInstance) GetSentinel(ctx context.Context, uuid string) (*GetSent
 func (x *ServerInstance) UpdateSentinel(ctx context.Context, uuid string, body *UpdateSentinelRequest) error {
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
 	}
 	var in any
 	if body != nil {
@@ -1030,6 +1049,9 @@ func (x *ServerInstance) DeleteSharedEnv(ctx context.Context, uuid string, envID
 func (x *ServerInstance) UpdateSharedEnv(ctx context.Context, uuid string, envID int, body *models.SharedEnvironmentVariableUpdateRequest) error {
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
+	}
+	if empty, err := client.IsEmptyJSONObject(body); err != nil || empty {
+		return nil
 	}
 	var in any
 	if body != nil {

@@ -176,12 +176,24 @@ func TestGeneratedGitAppUpdateGithubApp(t *testing.T) {
 	defer srv.Close()
 
 	x := &GitAppInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateGithubApp(context.Background(), 7, &UpdateGithubAppRequest{})
+	_, err := x.UpdateGithubApp(context.Background(), 7, func() *UpdateGithubAppRequest {
+		b := &UpdateGithubAppRequest{}
+		if err := json.Unmarshal([]byte("{\"name\": \"x\", \"organization\": \"x\", \"api_url\": \"x\", \"html_url\": \"x\", \"custom_user\": \"x\", \"custom_port\": 1, \"app_id\": 1, \"installation_id\": 1, \"client_id\": \"x\", \"client_secret\": \"x\", \"webhook_secret\": \"x\", \"private_key_uuid\": \"x\", \"is_system_wide\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if empty, _ := client.IsEmptyJSONObject(&UpdateGithubAppRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateGithubApp(context.Background(), 7, &UpdateGithubAppRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
 	}
 }
 
@@ -276,11 +288,23 @@ func TestGeneratedGitAppUpdateGitlabApp(t *testing.T) {
 	defer srv.Close()
 
 	x := &GitAppInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.UpdateGitlabApp(context.Background(), 7, &UpdateGitlabAppRequest{})
+	_, err := x.UpdateGitlabApp(context.Background(), 7, func() *UpdateGitlabAppRequest {
+		b := &UpdateGitlabAppRequest{}
+		if err := json.Unmarshal([]byte("{\"name\": \"x\", \"html_url\": \"x\", \"api_url\": \"x\", \"custom_user\": \"x\", \"custom_port\": 1, \"group_name\": \"x\", \"client_id\": \"x\", \"client_secret\": \"x\", \"webhook_token\": \"x\", \"redirect_uri\": \"x\", \"is_system_wide\": true}"), b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if empty, _ := client.IsEmptyJSONObject(&UpdateGitlabAppRequest{}); empty {
+		// An update without fields is not sent (Coolify answers 400 "Empty JSON.").
+		if _, err := x.UpdateGitlabApp(context.Background(), 7, &UpdateGitlabAppRequest{}); err != nil || hits != 1 {
+			t.Fatalf("empty update: err=%v hits=%d", err, hits)
+		}
 	}
 }

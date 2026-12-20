@@ -296,6 +296,11 @@
   "hostname": "x",
   "integration_token_uuid": "x"
  },
+ "CreatedDatabase": {
+  "external_db_url": "x",
+  "internal_db_url": "x",
+  "uuid": "x"
+ },
  "Database": {
   "backup_configs": [
    {}
@@ -785,6 +790,37 @@
    "status": "update_now"
   },
   "type": "application",
+  "uuid": "x"
+ },
+ "ScheduledDatabaseBackup": {
+  "created_at": "2026-01-02T03:04:05.000000Z",
+  "database_backup_retention_amount_locally": 1,
+  "database_backup_retention_amount_s3": 1,
+  "database_backup_retention_days_locally": 1,
+  "database_backup_retention_days_s3": 1,
+  "database_backup_retention_max_storage_locally": 1.5,
+  "database_backup_retention_max_storage_s3": 1.5,
+  "database_id": 1,
+  "database_type": "x",
+  "databases_to_backup": "x",
+  "description": "x",
+  "disable_local_backup": true,
+  "dump_all": true,
+  "enabled": true,
+  "executions": [
+   {}
+  ],
+  "frequency": "x",
+  "id": 1,
+  "missing_backup_notification_days": 1,
+  "s3_storage_id": 1,
+  "s3_storage_uuid": "x",
+  "s3_storage_uuids": [
+   "x"
+  ],
+  "save_s3": true,
+  "timeout": 1,
+  "updated_at": "2026-01-02T03:04:05.000000Z",
   "uuid": "x"
  },
  "ScheduledTask": {
