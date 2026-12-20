@@ -38,7 +38,7 @@ func TestLiveReadOnly(t *testing.T) {
 		"keys":         func() error { _, err := s.PrivateKey.List(); return err },
 		"applications": func() error { _, err := s.Application.List(ctx); return err },
 		"databases":    func() error { _, err := s.Database.List(ctx); return err },
-		"services":     func() error { _, err := s.Service.List(ctx); return err },
+		"services":     func() error { _, err := s.Service.List(ctx, nil); return err },
 		"deployments":  func() error { _, err := s.Deployment.List(ctx); return err },
 		"resources":    func() error { _, err := s.Api.ListResources(ctx); return err },
 		"tags":         func() error { _, err := s.Tag.List(ctx); return err },
