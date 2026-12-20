@@ -9,33 +9,106 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"time"
 )
+
+// Version is the SDK version sent in the User-Agent header.
+const Version = "1.7.0"
 
 // Client is the low level HTTP client used by every resource of the SDK.
 type Client struct {
 	hostname   string
 	apiToken   string
 	httpClient *http.Client
+	userAgent  string
+	retry      RetryPolicy
+	hook       func(context.Context, RequestEvent)
 }
 
-// NewClient creates a client for the Coolify instance at hostname
+// RetryPolicy controls the automatic retries of transient failures.
+//
+// Retried: 429 for every method (the request was not processed), and 502,
+// 503, 504 and network errors for idempotent methods (GET, HEAD, PUT,
+// DELETE). POST and PATCH are never retried on those, so a deploy or an
+// update is never sent twice. A Retry-After header is honoured (capped at
+// MaxWait).
+type RetryPolicy struct {
+	// MaxRetries is the number of retries after the first attempt. 0 disables retries.
+	MaxRetries int
+	// MinWait is the first backoff delay; it doubles on every retry.
+	MinWait time.Duration
+	// MaxWait caps the backoff delay and Retry-After.
+	MaxWait time.Duration
+}
+
+// DefaultRetryPolicy is used by NewClient: 3 retries, 500ms to 10s.
+var DefaultRetryPolicy = RetryPolicy{MaxRetries: 3, MinWait: 500 * time.Millisecond, MaxWait: 10 * time.Second}
+
+// RequestEvent describes one HTTP attempt, for logging and metrics. It never
+// carries the token or the bodies.
+type RequestEvent struct {
+	Method string
+	Path   string
+	// Attempt starts at 1.
+	Attempt int
+	// StatusCode is 0 when the request failed before a response.
+	StatusCode int
+	Duration   time.Duration
+	Err        error
+	// WillRetry reports whether the attempt is going to be retried.
+	WillRetry bool
+}
+
+// Option configures a Client.
+type Option func(*Client)
+
+// WithHTTPClient sets the underlying *http.Client (timeouts, transport, proxy).
+func WithHTTPClient(h *http.Client) Option {
+	return func(c *Client) {
+		if h != nil {
+			c.httpClient = h
+		}
+	}
+}
+
+// WithUserAgent sets the User-Agent header (default "coolify-sdk-go/<Version>").
+func WithUserAgent(ua string) Option { return func(c *Client) { c.userAgent = ua } }
+
+// WithRetryPolicy sets the retry policy; RetryPolicy{} disables retries.
+func WithRetryPolicy(p RetryPolicy) Option { return func(c *Client) { c.retry = p } }
+
+// WithRequestHook calls hook after every HTTP attempt (logging, metrics, tracing).
+func WithRequestHook(hook func(context.Context, RequestEvent)) Option {
+	return func(c *Client) { c.hook = hook }
+}
+
+// New creates a client for the Coolify instance at hostname
 // (e.g. "https://coolify.example.com") authenticated with apiToken.
+func New(hostname, apiToken string, opts ...Option) *Client {
+	c := &Client{
+		hostname:   strings.TrimRight(hostname, "/"),
+		apiToken:   apiToken,
+		httpClient: &http.Client{},
+		userAgent:  "coolify-sdk-go/" + Version,
+		retry:      DefaultRetryPolicy,
+	}
+	for _, opt := range opts {
+		opt(c)
+	}
+	return c
+}
+
+// NewClient creates a client with the default options. See New.
 func NewClient(hostname string, apiToken string) *Client {
-	return NewClientWithHTTPClient(hostname, apiToken, &http.Client{})
+	return New(hostname, apiToken)
 }
 
 // NewClientWithHTTPClient is like NewClient but lets the caller provide the
 // underlying *http.Client (timeouts, transports, proxies, tests...).
 func NewClientWithHTTPClient(hostname string, apiToken string, httpClient *http.Client) *Client {
-	if httpClient == nil {
-		httpClient = &http.Client{}
-	}
-	return &Client{
-		hostname:   strings.TrimRight(hostname, "/"),
-		apiToken:   apiToken,
-		httpClient: httpClient,
-	}
+	return New(hostname, apiToken, WithHTTPClient(httpClient))
 }
 
 // maxErrorBody caps how much of an error response body is kept in an APIError.
@@ -133,38 +206,116 @@ func (client *Client) HttpRequest(path, method string, body ...bytes.Buffer) (cl
 // On a 2xx response the caller owns (and must close) the returned body. Any
 // other status returns an *APIError carrying the status and response body.
 func (client *Client) HttpRequestWithContext(ctx context.Context, path, method string, body ...bytes.Buffer) (closer io.ReadCloser, err error) {
-	var reader io.Reader
+	var raw []byte
 	if len(body) > 0 && body[0].Len() > 0 {
-		reader = &body[0]
+		raw = body[0].Bytes()
 	}
-	return client.send(ctx, method, path, reader, "application/json")
+	return client.send(ctx, method, path, raw, raw != nil, "application/json")
 }
 
-func (client *Client) send(ctx context.Context, method, path string, body io.Reader, contentType string) (io.ReadCloser, error) {
+func idempotent(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodPut, http.MethodDelete, http.MethodOptions:
+		return true
+	}
+	return false
+}
+
+func (client *Client) shouldRetry(method string, status int, err error) bool {
+	if status == http.StatusTooManyRequests {
+		return true
+	}
+	if !idempotent(method) {
+		return false
+	}
+	if err != nil {
+		return true
+	}
+	return status == http.StatusBadGateway || status == http.StatusServiceUnavailable || status == http.StatusGatewayTimeout
+}
+
+func (client *Client) backoff(attempt int, resp *http.Response) time.Duration {
+	wait := client.retry.MinWait << (attempt - 1)
+	if resp != nil {
+		if ra := resp.Header.Get("Retry-After"); ra != "" {
+			if secs, err := strconv.Atoi(ra); err == nil && secs >= 0 {
+				wait = time.Duration(secs) * time.Second
+			} else if at, err := http.ParseTime(ra); err == nil {
+				wait = time.Until(at)
+			}
+		}
+	}
+	if client.retry.MaxWait > 0 && wait > client.retry.MaxWait {
+		wait = client.retry.MaxWait
+	}
+	if wait < 0 {
+		wait = 0
+	}
+	return wait
+}
+
+func (client *Client) send(ctx context.Context, method, path string, body []byte, hasBody bool, contentType string) (io.ReadCloser, error) {
 	fullURL := client.requestPath(path)
 
-	req, err := http.NewRequestWithContext(ctx, method, fullURL, body)
-	if err != nil {
-		return nil, fmt.Errorf("coolify: failed to create request: %w", err)
-	}
+	for attempt := 1; ; attempt++ {
+		var reader io.Reader
+		if hasBody {
+			reader = bytes.NewReader(body)
+		}
+		req, err := http.NewRequestWithContext(ctx, method, fullURL, reader)
+		if err != nil {
+			return nil, fmt.Errorf("coolify: failed to create request: %w", err)
+		}
 
-	req.Header.Set("Authorization", "Bearer "+client.apiToken)
-	req.Header.Set("Accept", "application/json")
-	if body != nil {
-		req.Header.Set("Content-Type", contentType)
-	}
+		req.Header.Set("Authorization", "Bearer "+client.apiToken)
+		req.Header.Set("Accept", "application/json")
+		if client.userAgent != "" {
+			req.Header.Set("User-Agent", client.userAgent)
+		}
+		if hasBody {
+			req.Header.Set("Content-Type", contentType)
+		}
 
-	resp, err := client.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("coolify: %s %s failed: %w", method, req.URL.Path, err)
-	}
+		start := time.Now()
+		resp, err := client.httpClient.Do(req)
+		status := 0
+		if resp != nil {
+			status = resp.StatusCode
+		}
+		failed := err != nil || status < 200 || status > 299
+		retry := failed && ctx.Err() == nil && attempt <= client.retry.MaxRetries && client.shouldRetry(method, status, err)
 
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		defer resp.Body.Close()
-		return nil, newAPIError(resp, method, req.URL.Path)
-	}
+		var resultErr error
+		if err != nil {
+			resultErr = fmt.Errorf("coolify: %s %s failed: %w", method, req.URL.Path, err)
+		} else if failed {
+			apiErr := newAPIError(resp, method, req.URL.Path)
+			resp.Body.Close()
+			resultErr = apiErr
+		}
+		if client.hook != nil {
+			client.hook(ctx, RequestEvent{Method: method, Path: req.URL.Path, Attempt: attempt, StatusCode: status,
+				Duration: time.Since(start), Err: resultErr, WillRetry: retry})
+		}
+		if resp != nil {
+			captureResponse(ctx, resp)
+		}
 
-	return resp.Body, nil
+		if !failed {
+			return resp.Body, nil
+		}
+		if !retry {
+			return nil, resultErr
+		}
+
+		timer := time.NewTimer(client.backoff(attempt, resp))
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return nil, resultErr
+		case <-timer.C:
+		}
+	}
 }
 
 // Do sends a JSON request to /api/v1/<path> and decodes a JSON response.
@@ -177,16 +328,16 @@ func (client *Client) Do(ctx context.Context, method, path string, query url.Val
 		path = path + "?" + query.Encode()
 	}
 
-	var body io.Reader
+	var body []byte
 	if in != nil {
 		buf, err := json.Marshal(in)
 		if err != nil {
 			return fmt.Errorf("coolify: failed to encode request body: %w", err)
 		}
-		body = bytes.NewReader(buf)
+		body = buf
 	}
 
-	respBody, err := client.send(ctx, method, path, body, "application/json")
+	respBody, err := client.send(ctx, method, path, body, in != nil, "application/json")
 	if err != nil {
 		return err
 	}
@@ -196,7 +347,15 @@ func (client *Client) Do(ctx context.Context, method, path string, query url.Val
 // DoRaw sends a request with an arbitrary body and content type (e.g. a
 // multipart upload) and decodes a JSON response into out.
 func (client *Client) DoRaw(ctx context.Context, method, path string, body io.Reader, contentType string, out any) error {
-	respBody, err := client.send(ctx, method, path, body, contentType)
+	var raw []byte
+	if body != nil {
+		b, err := io.ReadAll(body)
+		if err != nil {
+			return fmt.Errorf("coolify: failed to read request body: %w", err)
+		}
+		raw = b
+	}
+	respBody, err := client.send(ctx, method, path, raw, body != nil, contentType)
 	if err != nil {
 		return err
 	}
