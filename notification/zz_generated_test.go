@@ -227,6 +227,92 @@ func TestGeneratedNotificationUpdatePushover(t *testing.T) {
 	}
 }
 
+func TestGeneratedNotificationGetNtfy(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/notifications/ntfy" {
+			t.Errorf("got %s %s, want GET /api/v1/notifications/ntfy", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{}")
+	}))
+	defer srv.Close()
+
+	x := &NotificationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.GetNtfy(context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+}
+
+func TestGeneratedNotificationUpdateNtfy(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "PATCH" || r.URL.Path != "/api/v1/notifications/ntfy" {
+			t.Errorf("got %s %s, want PATCH /api/v1/notifications/ntfy", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	x := &NotificationInstance{client: client.NewClient(srv.URL, "token")}
+	err := x.UpdateNtfy(context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+}
+
+func TestGeneratedNotificationGetGotify(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/notifications/gotify" {
+			t.Errorf("got %s %s, want GET /api/v1/notifications/gotify", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{}")
+	}))
+	defer srv.Close()
+
+	x := &NotificationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.GetGotify(context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+}
+
+func TestGeneratedNotificationUpdateGotify(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "PATCH" || r.URL.Path != "/api/v1/notifications/gotify" {
+			t.Errorf("got %s %s, want PATCH /api/v1/notifications/gotify", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	x := &NotificationInstance{client: client.NewClient(srv.URL, "token")}
+	err := x.UpdateGotify(context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+}
+
 func TestGeneratedNotificationGetWebhook(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

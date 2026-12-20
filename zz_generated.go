@@ -50,17 +50,8 @@ func (p *ApiListAuditEventsParams) values() url.Values {
 	return q
 }
 
-// ApiListAuditEventsResponse is part of the Coolify API.
-type ApiListAuditEventsResponse struct {
-	CurrentPage *int                                 `json:"current_page,omitempty"`
-	Data        []ApiListAuditEventsResponseDataItem `json:"data,omitempty"`
-	PerPage     *int                                 `json:"per_page,omitempty"`
-	LastPage    *int                                 `json:"last_page,omitempty"`
-	Total       *int                                 `json:"total,omitempty"`
-}
-
-// ApiListAuditEventsResponseDataItem is part of the Coolify API.
-type ApiListAuditEventsResponseDataItem struct {
+// ApiListAuditEventsItem is part of the Coolify API.
+type ApiListAuditEventsItem struct {
 	ID *int `json:"id,omitempty"`
 	// Nullable.
 	TeamID *int    `json:"team_id,omitempty"`
@@ -160,10 +151,27 @@ type TeamUpdateCurrentRequest struct {
 	ScanImagesOnNewServers *bool `json:"scan_images_on_new_servers,omitempty"`
 }
 
+// ApiExchangeOIDCTokenRequest is part of the Coolify API.
+type ApiExchangeOIDCTokenRequest struct {
+	// The OIDC ID token (JWT) of the CI job.
+	Token string `json:"token"`
+}
+
+// ApiExchangeOIDCTokenResponse is part of the Coolify API.
+type ApiExchangeOIDCTokenResponse struct {
+	AccessToken *string `json:"access_token,omitempty"`
+	TokenType   *string `json:"token_type,omitempty"`
+	ExpiresIn   *int    `json:"expires_in,omitempty"`
+}
+
 // ApiListVulnerabilitiesParams holds the optional query parameters of ListVulnerabilities.
 type ApiListVulnerabilitiesParams struct {
 	// Comma-separated statuses to return.
 	Status *string
+	// Page number. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	Page *int
+	// Items per page. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	PerPage *int
 }
 
 func (p *ApiListVulnerabilitiesParams) values() url.Values {
@@ -174,16 +182,17 @@ func (p *ApiListVulnerabilitiesParams) values() url.Values {
 	if p.Status != nil {
 		q.Set("status", fmt.Sprint(*p.Status))
 	}
+	if p.Page != nil {
+		q.Set("page", fmt.Sprint(*p.Page))
+	}
+	if p.PerPage != nil {
+		q.Set("per_page", fmt.Sprint(*p.PerPage))
+	}
 	return q
 }
 
-// ApiListVulnerabilitiesResponse is part of the Coolify API.
-type ApiListVulnerabilitiesResponse struct {
-	Resources []ApiListVulnerabilitiesResponseResourcesItem `json:"resources,omitempty"`
-}
-
-// ApiListVulnerabilitiesResponseResourcesItem is part of the Coolify API.
-type ApiListVulnerabilitiesResponseResourcesItem struct {
+// ApiListVulnerabilitiesItem is part of the Coolify API.
+type ApiListVulnerabilitiesItem struct {
 	UUID *string `json:"uuid,omitempty"`
 	Name *string `json:"name,omitempty"`
 	// One of: application, service, database.
@@ -193,13 +202,13 @@ type ApiListVulnerabilitiesResponseResourcesItem struct {
 	// Nullable.
 	EnvironmentUUID *string `json:"environment_uuid,omitempty"`
 	// Nullable.
-	ServerUUID *string                                            `json:"server_uuid,omitempty"`
-	Images     *ApiListVulnerabilitiesResponseResourcesItemImages `json:"images,omitempty"`
-	Security   *models.SecurityStatus                             `json:"security,omitempty"`
+	ServerUUID *string                           `json:"server_uuid,omitempty"`
+	Images     *ApiListVulnerabilitiesItemImages `json:"images,omitempty"`
+	Security   *models.SecurityStatus            `json:"security,omitempty"`
 }
 
-// ApiListVulnerabilitiesResponseResourcesItemImages is part of the Coolify API.
-type ApiListVulnerabilitiesResponseResourcesItemImages struct {
+// ApiListVulnerabilitiesItemImages is part of the Coolify API.
+type ApiListVulnerabilitiesItemImages struct {
 	Update *int `json:"update,omitempty"`
 	Total  *int `json:"total,omitempty"`
 }
@@ -207,15 +216,15 @@ type ApiListVulnerabilitiesResponseResourcesItemImages struct {
 // ListAuditEvents list audit events of the team. Only team admins and owners can view audit events. Actor e-mail, token, metadata, changes, IP address, and user agent are returned only for tokens with the read:sensitive or root permission.
 //
 // GET /api/v1/audit-events (operationId: list-audit-events)
-func (x *ApiInstance) ListAuditEvents(ctx context.Context, params *ApiListAuditEventsParams) (*ApiListAuditEventsResponse, error) {
-	out := new(ApiListAuditEventsResponse)
-	if err := x.client.Do(ctx, "GET", "audit-events", params.values(), nil, out); err != nil {
+func (x *ApiInstance) ListAuditEvents(ctx context.Context, params *ApiListAuditEventsParams) ([]ApiListAuditEventsItem, error) {
+	var out []ApiListAuditEventsItem
+	if err := x.client.Do(ctx, "GET", "audit-events", params.values(), nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// ListDNSZones list the DNS zones that the Cloudflare tokens of the team can access. Requires admin or owner.
+// ListDNSZones list the DNS zones that the DNS provider tokens of the team can access. Requires admin or owner.
 //
 // GET /api/v1/dns/zones (operationId: list-dns-zones)
 func (x *ApiInstance) ListDNSZones(ctx context.Context) ([]ApiListDNSZonesItem, error) {
@@ -562,12 +571,29 @@ func (x *TeamInstance) CurrentMembersDeprecated(ctx context.Context) ([]models.U
 	return out, nil
 }
 
+// ExchangeOIDCToken exchange an OIDC ID token of a CI provider (for example GitHub Actions or GitLab CI) for a short-lived API token of a matching trusted publisher. No API token is needed.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/auth/oidc/token (operationId: exchange-oidc-token)
+func (x *ApiInstance) ExchangeOIDCToken(ctx context.Context, body *ApiExchangeOIDCTokenRequest) (*ApiExchangeOIDCTokenResponse, error) {
+	var in any
+	if body != nil {
+		in = body
+	}
+	out := new(ApiExchangeOIDCTokenResponse)
+	if err := x.client.Do(ctx, "POST", "auth/oidc/token", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ListVulnerabilities list the applications, services, and databases of the authenticated team with their stored security status from image scanning.
 //
 // GET /api/v1/vulnerabilities (operationId: list-vulnerabilities)
-func (x *ApiInstance) ListVulnerabilities(ctx context.Context, params *ApiListVulnerabilitiesParams) (*ApiListVulnerabilitiesResponse, error) {
-	out := new(ApiListVulnerabilitiesResponse)
-	if err := x.client.Do(ctx, "GET", "vulnerabilities", params.values(), nil, out); err != nil {
+func (x *ApiInstance) ListVulnerabilities(ctx context.Context, params *ApiListVulnerabilitiesParams) ([]ApiListVulnerabilitiesItem, error) {
+	var out []ApiListVulnerabilitiesItem
+	if err := x.client.Do(ctx, "GET", "vulnerabilities", params.values(), nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil

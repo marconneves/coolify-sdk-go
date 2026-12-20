@@ -2,6 +2,8 @@ package database
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -141,5 +143,25 @@ func TestUploadImport(t *testing.T) {
 	d := NewDatabaseInstance(client.NewClient(srv.URL, "token"))
 	if _, err := d.UploadImport(ctx, "", &client.ImportUploadChunk{}); err == nil {
 		t.Fatal("empty uuid must fail")
+	}
+}
+
+func TestListWithParams(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/databases" || r.URL.RawQuery != "name=api&page=2&per_page=10&project_uuid=p" {
+			t.Errorf("got %s?%s", r.URL.Path, r.URL.RawQuery)
+		}
+		w.Header().Set("X-Total-Count", "11")
+		_, _ = w.Write([]byte(`[{"uuid":"x"}]`))
+	}))
+	defer srv.Close()
+	inst := NewDatabaseInstance(client.New(srv.URL, "t"))
+	cctx, info := client.CaptureResponse(context.Background())
+	res, err := inst.ListWithParams(cctx, &ListParams{ProjectUUID: "p", Name: "api", Page: 2, PerPage: 10})
+	if err != nil || len(res) != 1 {
+		t.Fatalf("res=%v err=%v", res, err)
+	}
+	if n, _ := info.TotalCount(); n != 11 {
+		t.Fatalf("total = %d", n)
 	}
 }

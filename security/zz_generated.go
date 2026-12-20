@@ -6,6 +6,7 @@ package security
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 
 	"github.com/marconneves/coolify-sdk-go/client"
@@ -24,13 +25,13 @@ func NewSecurity(c *client.Client) *SecurityInstance {
 
 // CreateIntegrationTokenRequest is part of the Coolify API.
 type CreateIntegrationTokenRequest struct {
-	// One of: cloudflare, doppler, infisical, vault.
+	// One of: cloudflare, hetzner, digitalocean, doppler, infisical, vault.
 	Provider string `json:"provider"`
 	Name     string `json:"name"`
 	Token    string `json:"token"`
-	// Cloudflare: dns, tunnel (tunnel needs dns). Default: dns. Secret managers: secrets.
+	// Cloudflare: dns, tunnel (tunnel needs dns). Other DNS providers: dns. Default: dns. Secret managers: secrets.
 	Capabilities []string `json:"capabilities,omitempty"`
-	// Cloudflare only. Create DNS records when a domain is added. Default: true.
+	// DNS providers only. Create DNS records when a domain is added. Default: true.
 	AutomaticDNS *bool `json:"automatic_dns,omitempty"`
 	// Cloudflare only. Create new records proxied (orange cloud). Default: false.
 	ProxiedDNS *bool `json:"proxied_dns,omitempty"`
@@ -54,7 +55,7 @@ type UpdateIntegrationTokenRequest struct {
 	// New secret. Required when base_url, client_id (Infisical), or namespace (Vault) changes.
 	Token        *string  `json:"token,omitempty"`
 	Capabilities []string `json:"capabilities,omitempty"`
-	// Cloudflare only.
+	// DNS providers only.
 	AutomaticDNS *bool `json:"automatic_dns,omitempty"`
 	// Cloudflare only.
 	ProxiedDNS *bool `json:"proxied_dns,omitempty"`
@@ -67,11 +68,64 @@ type SyncIntegrationTokenZonesResponse struct {
 	ZonesCount *int `json:"zones_count,omitempty"`
 }
 
+// GetSecretManagerSourceParams holds the optional query parameters of GetSecretManagerSource.
+type GetSecretManagerSourceParams struct {
+	// Source name. Default: default.
+	Name *string
+}
+
+func (p *GetSecretManagerSourceParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Name != nil {
+		q.Set("name", fmt.Sprint(*p.Name))
+	}
+	return q
+}
+
+// RemoveSecretManagerSourceParams holds the optional query parameters of RemoveSecretManagerSource.
+type RemoveSecretManagerSourceParams struct {
+	// Source name. Default: default.
+	Name *string
+}
+
+func (p *RemoveSecretManagerSourceParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Name != nil {
+		q.Set("name", fmt.Sprint(*p.Name))
+	}
+	return q
+}
+
 // SetSecretManagerSourceRequest is part of the Coolify API.
 type SetSecretManagerSourceRequest struct {
-	IntegrationTokenUUID string `json:"integration_token_uuid"`
+	// Source name: lowercase letters, digits, - and _. Variables reference a named source as {{vault.<name>.KEY}}.
+	Name                 *string `json:"name,omitempty"`
+	IntegrationTokenUUID string  `json:"integration_token_uuid"`
 	// Doppler service account: project, config. Infisical: project_id, environment, secret_path. Vault: mount, path.
 	Settings map[string]any `json:"settings,omitempty"`
+}
+
+// ListSecretManagerKeysParams holds the optional query parameters of ListSecretManagerKeys.
+type ListSecretManagerKeysParams struct {
+	// Source name. Default: default.
+	Name *string
+}
+
+func (p *ListSecretManagerKeysParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Name != nil {
+		q.Set("name", fmt.Sprint(*p.Name))
+	}
+	return q
 }
 
 // ListSecretManagerKeysResponse is part of the Coolify API.
@@ -82,6 +136,14 @@ type ListSecretManagerKeysResponse struct {
 // AddSecretManagerReferenceRequest is part of the Coolify API.
 type AddSecretManagerReferenceRequest struct {
 	Key string `json:"key"`
+	// Source name: lowercase letters, digits, - and _. Variables reference a named source as {{vault.<name>.KEY}}.
+	Name *string `json:"name,omitempty"`
+}
+
+// ImportSecretManagerReferencesRequest is part of the Coolify API.
+type ImportSecretManagerReferencesRequest struct {
+	// Source name: lowercase letters, digits, - and _. Variables reference a named source as {{vault.<name>.KEY}}.
+	Name *string `json:"name,omitempty"`
 }
 
 // ImportSecretManagerReferencesResponse is part of the Coolify API.
@@ -90,7 +152,7 @@ type ImportSecretManagerReferencesResponse struct {
 	Skipped  []string `json:"skipped,omitempty"`
 }
 
-// ListIntegrationTokens list the integration tokens (Cloudflare, Doppler, Infisical, Vault) of the team. Requires admin or owner.
+// ListIntegrationTokens list the integration tokens (DNS providers and secret managers) of the team. Requires admin or owner.
 //
 // GET /api/v1/security/integration-tokens (operationId: list-integration-tokens)
 func (x *SecurityInstance) ListIntegrationTokens(ctx context.Context) ([]models.IntegrationToken, error) {
@@ -101,7 +163,7 @@ func (x *SecurityInstance) ListIntegrationTokens(ctx context.Context) ([]models.
 	return out, nil
 }
 
-// CreateIntegrationToken create and validate a Cloudflare, Doppler, Infisical, or Vault integration token. A Cloudflare token also gets its DNS zones; it is not stored when the zones cannot be read. Requires admin or owner.
+// CreateIntegrationToken create and validate an integration token for a DNS provider or a secret manager. A DNS provider token also gets its DNS zones; it is not stored when the zones cannot be read. Requires admin or owner.
 //
 // POST /api/v1/security/integration-tokens (operationId: create-secret-manager-integration-token)
 func (x *SecurityInstance) CreateIntegrationToken(ctx context.Context, body *CreateIntegrationTokenRequest) (*CreateIntegrationTokenResponse, error) {
@@ -162,7 +224,7 @@ func (x *SecurityInstance) UpdateIntegrationToken(ctx context.Context, uuid stri
 	return out, nil
 }
 
-// SyncIntegrationTokenZones read the DNS zones that a Cloudflare token can access again. Requires admin or owner.
+// SyncIntegrationTokenZones read the DNS zones that a DNS provider token can access again. Requires admin or owner.
 //
 // POST /api/v1/security/integration-tokens/{uuid}/sync-zones (operationId: sync-integration-token-zones)
 func (x *SecurityInstance) SyncIntegrationTokenZones(ctx context.Context, uuid string) (*SyncIntegrationTokenZonesResponse, error) {
@@ -179,7 +241,7 @@ func (x *SecurityInstance) SyncIntegrationTokenZones(ctx context.Context, uuid s
 // GetSecretManagerSource the secret manager source of an application, service, or database, and the secret manager tokens of its team that can be linked.
 //
 // GET /api/v1/{resource_type}/{uuid}/secret-manager (operationId: get-secret-manager-source)
-func (x *SecurityInstance) GetSecretManagerSource(ctx context.Context, resourceType string, uuid string) (*models.SecretManagerSource, error) {
+func (x *SecurityInstance) GetSecretManagerSource(ctx context.Context, resourceType string, uuid string, params *GetSecretManagerSourceParams) (*models.SecretManagerSource, error) {
 	if resourceType == "" {
 		return nil, errors.New("coolify: resource_type is required")
 	}
@@ -187,26 +249,26 @@ func (x *SecurityInstance) GetSecretManagerSource(ctx context.Context, resourceT
 		return nil, errors.New("coolify: uuid is required")
 	}
 	out := new(models.SecretManagerSource)
-	if err := x.client.Do(ctx, "GET", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager", nil, nil, out); err != nil {
+	if err := x.client.Do(ctx, "GET", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager", params.values(), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// RemoveSecretManagerSource remove the secret manager source. Existing {{vault.*}} variables stay and fail the next deployment until they are removed.
+// RemoveSecretManagerSource remove a secret manager source (`default` when no name is given). Existing references to it stay and fail the next deployment until they are removed.
 //
 // DELETE /api/v1/{resource_type}/{uuid}/secret-manager (operationId: remove-secret-manager-source)
-func (x *SecurityInstance) RemoveSecretManagerSource(ctx context.Context, resourceType string, uuid string) error {
+func (x *SecurityInstance) RemoveSecretManagerSource(ctx context.Context, resourceType string, uuid string, params *RemoveSecretManagerSourceParams) error {
 	if resourceType == "" {
 		return errors.New("coolify: resource_type is required")
 	}
 	if uuid == "" {
 		return errors.New("coolify: uuid is required")
 	}
-	return x.client.Do(ctx, "DELETE", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager", nil, nil, nil)
+	return x.client.Do(ctx, "DELETE", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager", params.values(), nil, nil)
 }
 
-// SetSecretManagerSource link a secret manager token of the team to an application, service, or database, or change the token or settings of the link. References resolve at the next deployment.
+// SetSecretManagerSource link a secret manager token of the team to an application, service, or database as a named source (`default` when no name is given), or change the token or settings of that source. References resolve at the next deployment.
 //
 // PATCH /api/v1/{resource_type}/{uuid}/secret-manager (operationId: set-secret-manager-source)
 func (x *SecurityInstance) SetSecretManagerSource(ctx context.Context, resourceType string, uuid string, body *SetSecretManagerSourceRequest) error {
@@ -226,7 +288,7 @@ func (x *SecurityInstance) SetSecretManagerSource(ctx context.Context, resourceT
 // ListSecretManagerKeys key names of the secrets in the linked source. Values are never returned. Requires write access, like the resource page, because the stored secret is sent to the secret manager.
 //
 // GET /api/v1/{resource_type}/{uuid}/secret-manager/keys (operationId: list-secret-manager-keys)
-func (x *SecurityInstance) ListSecretManagerKeys(ctx context.Context, resourceType string, uuid string) (*ListSecretManagerKeysResponse, error) {
+func (x *SecurityInstance) ListSecretManagerKeys(ctx context.Context, resourceType string, uuid string, params *ListSecretManagerKeysParams) (*ListSecretManagerKeysResponse, error) {
 	if resourceType == "" {
 		return nil, errors.New("coolify: resource_type is required")
 	}
@@ -234,13 +296,13 @@ func (x *SecurityInstance) ListSecretManagerKeys(ctx context.Context, resourceTy
 		return nil, errors.New("coolify: uuid is required")
 	}
 	out := new(ListSecretManagerKeysResponse)
-	if err := x.client.Do(ctx, "GET", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager/keys", nil, nil, out); err != nil {
+	if err := x.client.Do(ctx, "GET", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager/keys", params.values(), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// AddSecretManagerReference add a {{vault.KEY}} environment variable for one key of the linked source.
+// AddSecretManagerReference add a {{vault.KEY}} environment variable ({{vault.<name>.KEY}} for a named source) for one key of the source.
 //
 // POST /api/v1/{resource_type}/{uuid}/secret-manager/references (operationId: add-secret-manager-reference)
 func (x *SecurityInstance) AddSecretManagerReference(ctx context.Context, resourceType string, uuid string, body *AddSecretManagerReferenceRequest) error {
@@ -257,18 +319,22 @@ func (x *SecurityInstance) AddSecretManagerReference(ctx context.Context, resour
 	return x.client.Do(ctx, "POST", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager/references", nil, in, nil)
 }
 
-// ImportSecretManagerReferences add a {{vault.KEY}} environment variable for every key of the linked source that has no variable yet. Keys that are not valid variable names are skipped.
+// ImportSecretManagerReferences add a {{vault.KEY}} environment variable ({{vault.<name>.KEY}} for a named source) for every key of the source that has no variable yet. Keys that are not valid variable names are skipped.
 //
 // POST /api/v1/{resource_type}/{uuid}/secret-manager/import (operationId: import-secret-manager-references)
-func (x *SecurityInstance) ImportSecretManagerReferences(ctx context.Context, resourceType string, uuid string) (*ImportSecretManagerReferencesResponse, error) {
+func (x *SecurityInstance) ImportSecretManagerReferences(ctx context.Context, resourceType string, uuid string, body *ImportSecretManagerReferencesRequest) (*ImportSecretManagerReferencesResponse, error) {
 	if resourceType == "" {
 		return nil, errors.New("coolify: resource_type is required")
 	}
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
+	var in any
+	if body != nil {
+		in = body
+	}
 	out := new(ImportSecretManagerReferencesResponse)
-	if err := x.client.Do(ctx, "POST", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager/import", nil, nil, out); err != nil {
+	if err := x.client.Do(ctx, "POST", url.PathEscape(resourceType)+"/"+url.PathEscape(uuid)+"/secret-manager/import", nil, in, out); err != nil {
 		return nil, err
 	}
 	return out, nil

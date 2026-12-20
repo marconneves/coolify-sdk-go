@@ -165,6 +165,60 @@ type CreateClickhouseRequest struct {
 	Tags []string `json:"tags,omitempty"`
 }
 
+// CreateInfluxDBRequest is part of the Coolify API.
+type CreateInfluxDBRequest struct {
+	// UUID of the server
+	ServerUUID string `json:"server_uuid"`
+	// UUID of the project
+	ProjectUUID string `json:"project_uuid"`
+	// Name of the environment. You need to provide at least one of environment_name or environment_uuid.
+	EnvironmentName *string `json:"environment_name,omitempty"`
+	// UUID of the environment. You need to provide at least one of environment_name or environment_uuid.
+	EnvironmentUUID *string `json:"environment_uuid,omitempty"`
+	// UUID of the destination if the server has multiple destinations
+	DestinationUUID *string `json:"destination_uuid,omitempty"`
+	// InfluxDB admin user.
+	InfluxdbAdminUser *string `json:"influxdb_admin_user,omitempty"`
+	// InfluxDB admin password.
+	InfluxdbAdminPassword *string `json:"influxdb_admin_password,omitempty"`
+	// InfluxDB admin API token.
+	InfluxdbAdminToken *string `json:"influxdb_admin_token,omitempty"`
+	// InfluxDB initial organization.
+	InfluxdbOrg *string `json:"influxdb_org,omitempty"`
+	// InfluxDB initial bucket.
+	InfluxdbBucket *string `json:"influxdb_bucket,omitempty"`
+	// Name of the database
+	Name *string `json:"name,omitempty"`
+	// Description of the database
+	Description *string `json:"description,omitempty"`
+	// Docker Image of the database
+	Image *string `json:"image,omitempty"`
+	// Is the database public?
+	IsPublic *bool `json:"is_public,omitempty"`
+	// Public port of the database
+	PublicPort *int `json:"public_port,omitempty"`
+	// Public port timeout in seconds (default: 3600)
+	PublicPortTimeout *int `json:"public_port_timeout,omitempty"`
+	// Memory limit of the database
+	LimitsMemory *string `json:"limits_memory,omitempty"`
+	// Memory swap limit of the database
+	LimitsMemorySwap *string `json:"limits_memory_swap,omitempty"`
+	// Memory swappiness of the database
+	LimitsMemorySwappiness *int `json:"limits_memory_swappiness,omitempty"`
+	// Memory reservation of the database
+	LimitsMemoryReservation *string `json:"limits_memory_reservation,omitempty"`
+	// CPU limit of the database
+	LimitsCPUs *string `json:"limits_cpus,omitempty"`
+	// CPU set of the database
+	LimitsCpuset *string `json:"limits_cpuset,omitempty"`
+	// CPU shares of the database
+	LimitsCPUShares *int `json:"limits_cpu_shares,omitempty"`
+	// Instant deploy the database
+	InstantDeploy *bool `json:"instant_deploy,omitempty"`
+	// Tags to assign to the database.
+	Tags []string `json:"tags,omitempty"`
+}
+
 // CreateDragonflyRequest is part of the Coolify API.
 type CreateDragonflyRequest struct {
 	// UUID of the server
@@ -349,14 +403,14 @@ type CreateSQLiteRequest struct {
 
 // LogsParams holds the optional query parameters of Logs.
 type LogsParams struct {
-	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
-	Since *string
-	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
-	Until *string
 	// Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
 	Lines *string
 	// Show timestamps in the logs.
 	ShowTimestamps *bool
+	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Since *string
+	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Until *string
 }
 
 func (p *LogsParams) values() url.Values {
@@ -364,17 +418,17 @@ func (p *LogsParams) values() url.Values {
 	if p == nil {
 		return q
 	}
-	if p.Since != nil {
-		q.Set("since", fmt.Sprint(*p.Since))
-	}
-	if p.Until != nil {
-		q.Set("until", fmt.Sprint(*p.Until))
-	}
 	if p.Lines != nil {
 		q.Set("lines", fmt.Sprint(*p.Lines))
 	}
 	if p.ShowTimestamps != nil {
 		q.Set("show_timestamps", fmt.Sprint(*p.ShowTimestamps))
+	}
+	if p.Since != nil {
+		q.Set("since", fmt.Sprint(*p.Since))
+	}
+	if p.Until != nil {
+		q.Set("until", fmt.Sprint(*p.Until))
 	}
 	return q
 }
@@ -406,13 +460,30 @@ type DeleteBackupExecutionResponse struct {
 	Message *string `json:"message,omitempty"`
 }
 
-// ListBackupExecutionsResponse is part of the Coolify API.
-type ListBackupExecutionsResponse struct {
-	Executions []ListBackupExecutionsResponseExecutionsItem `json:"executions,omitempty"`
+// ListBackupExecutionsParams holds the optional query parameters of ListBackupExecutions.
+type ListBackupExecutionsParams struct {
+	// Page number. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	Page *int
+	// Items per page. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	PerPage *int
 }
 
-// ListBackupExecutionsResponseExecutionsItem is part of the Coolify API.
-type ListBackupExecutionsResponseExecutionsItem struct {
+func (p *ListBackupExecutionsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Page != nil {
+		q.Set("page", fmt.Sprint(*p.Page))
+	}
+	if p.PerPage != nil {
+		q.Set("per_page", fmt.Sprint(*p.PerPage))
+	}
+	return q
+}
+
+// ListBackupExecutionsItem is part of the Coolify API.
+type ListBackupExecutionsItem struct {
 	UUID      *string `json:"uuid,omitempty"`
 	Filename  *string `json:"filename,omitempty"`
 	Size      *int    `json:"size,omitempty"`
@@ -579,6 +650,33 @@ type CloneRequest struct {
 	Name *string `json:"name,omitempty"`
 	// Whether to clone volume data. Needs the deploy ability.
 	CloneVolumes *bool `json:"clone_volumes,omitempty"`
+}
+
+// MetricsParams holds the optional query parameters of Metrics.
+type MetricsParams struct {
+	// Number of minutes of metric history before now. Cannot be sent with from or to. Cannot exceed the Sentinel metrics retention period of the server.
+	Minutes *int
+	// Start of the metric history, as an ISO 8601 date. Cannot be older than the Sentinel metrics retention period of the server. The window length is rounded up to whole minutes, so the history can start up to a minute before from.
+	From *string
+	// End of the metric history, as an ISO 8601 date after from. Needs from. Defaults to now.
+	To *string
+}
+
+func (p *MetricsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Minutes != nil {
+		q.Set("minutes", fmt.Sprint(*p.Minutes))
+	}
+	if p.From != nil {
+		q.Set("from", fmt.Sprint(*p.From))
+	}
+	if p.To != nil {
+		q.Set("to", fmt.Sprint(*p.To))
+	}
+	return q
 }
 
 // ListStorageBackupExecutionsParams holds the optional query parameters of ListStorageBackupExecutions.
@@ -754,6 +852,19 @@ func (x *DatabaseInstance) CreateClickhouse(ctx context.Context, body *CreateCli
 	return x.client.Do(ctx, "POST", "databases/clickhouse", nil, in, nil)
 }
 
+// CreateInfluxDB create a new InfluxDB 2.x database.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/databases/influxdb (operationId: create-database-influxdb)
+func (x *DatabaseInstance) CreateInfluxDB(ctx context.Context, body *CreateInfluxDBRequest) error {
+	var in any
+	if body != nil {
+		in = body
+	}
+	return x.client.Do(ctx, "POST", "databases/influxdb", nil, in, nil)
+}
+
 // CreateDragonfly create a new DragonFly database.
 //
 // POST /api/v1/databases/dragonfly (operationId: create-database-dragonfly)
@@ -835,15 +946,15 @@ func (x *DatabaseInstance) DeleteBackupExecution(ctx context.Context, uuid strin
 // ListBackupExecutions get all executions for a specific backup configuration. The execution `message` is only returned (redacted) to tokens with the `read:sensitive` or `root` ability; otherwise it is `null`.
 //
 // GET /api/v1/databases/{uuid}/backups/{scheduled_backup_uuid}/executions (operationId: list-backup-executions)
-func (x *DatabaseInstance) ListBackupExecutions(ctx context.Context, uuid string, scheduledBackupUUID string) (*ListBackupExecutionsResponse, error) {
+func (x *DatabaseInstance) ListBackupExecutions(ctx context.Context, uuid string, scheduledBackupUUID string, params *ListBackupExecutionsParams) ([]ListBackupExecutionsItem, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
 	if scheduledBackupUUID == "" {
 		return nil, errors.New("coolify: scheduled_backup_uuid is required")
 	}
-	out := new(ListBackupExecutionsResponse)
-	if err := x.client.Do(ctx, "GET", "databases/"+url.PathEscape(uuid)+"/backups/"+url.PathEscape(scheduledBackupUUID)+"/executions", nil, nil, out); err != nil {
+	var out []ListBackupExecutionsItem
+	if err := x.client.Do(ctx, "GET", "databases/"+url.PathEscape(uuid)+"/backups/"+url.PathEscape(scheduledBackupUUID)+"/executions", params.values(), nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1090,6 +1201,41 @@ func (x *DatabaseInstance) Clone(ctx context.Context, uuid string, body *CloneRe
 		in = body
 	}
 	return x.client.Do(ctx, "POST", "databases/"+url.PathEscape(uuid)+"/clone", nil, in, nil)
+}
+
+// Metrics get the CPU and memory history that Sentinel collects for the container of a database. Send minutes, or from with an optional to. The retention period is the one of the server of the database.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/databases/{uuid}/metrics (operationId: get-database-metrics-by-uuid)
+func (x *DatabaseInstance) Metrics(ctx context.Context, uuid string, params *MetricsParams) (*models.ContainerMetrics, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	out := new(models.ContainerMetrics)
+	if err := x.client.Do(ctx, "GET", "databases/"+url.PathEscape(uuid)+"/metrics", params.values(), nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetStorageBackupSchedule get the backup schedule of a database storage.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/databases/{uuid}/storages/{storage_uuid}/backups (operationId: get-database-storage-backup-schedule)
+func (x *DatabaseInstance) GetStorageBackupSchedule(ctx context.Context, uuid string, storageUUID string) (*models.VolumeBackupScheduleResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	if storageUUID == "" {
+		return nil, errors.New("coolify: storage_uuid is required")
+	}
+	out := new(models.VolumeBackupScheduleResponse)
+	if err := x.client.Do(ctx, "GET", "databases/"+url.PathEscape(uuid)+"/storages/"+url.PathEscape(storageUUID)+"/backups", nil, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // SetStorageBackupSchedule create or replace the backup schedule for a database persistent volume or directory storage. A schedule with stop_during_backup needs a token with the deploy permission.

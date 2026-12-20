@@ -234,20 +234,23 @@ func TestGeneratedServerListDockerCleanupExecutions(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/servers/p-uuid/docker-cleanup/executions" {
 			t.Errorf("got %s %s, want GET /api/v1/servers/p-uuid/docker-cleanup/executions", r.Method, r.URL.Path)
 		}
+		if got := r.URL.Query().Get("page"); got != "3" {
+			t.Errorf("query page = %q, want %q", got, "3")
+		}
 		w.WriteHeader(200)
 		_, _ = io.WriteString(w, "[{\"uuid\": \"x\", \"status\": \"x\", \"message\": \"x\", \"finished_at\": \"2026-01-02T03:04:05.000000Z\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
 	}))
 	defer srv.Close()
 
 	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.ListDockerCleanupExecutions(context.Background(), "p-uuid")
+	_, err := x.ListDockerCleanupExecutions(context.Background(), "p-uuid", &ListDockerCleanupExecutionsParams{Page: ptr(3)})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.ListDockerCleanupExecutions(context.Background(), ""); err == nil {
+	if _, err := x.ListDockerCleanupExecutions(context.Background(), "", &ListDockerCleanupExecutionsParams{Page: ptr(3)}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -381,7 +384,7 @@ func TestGeneratedServerGetImageScanning(t *testing.T) {
 			t.Errorf("got %s %s, want GET /api/v1/servers/p-uuid/image-scanning", r.Method, r.URL.Path)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"is_image_scan_enabled\": true, \"image_scan_memory_mb\": 1, \"image_scan_syft_timeout\": 1, \"image_scan_grype_timeout\": 1, \"image_scan_cpus\": 1.5, \"scanner_state\": \"pulling\", \"scanner_failed_step\": \"x\", \"scanner_built_at\": \"2026-01-02T03:04:05.000000Z\", \"scanner_disk_used_bytes\": 1}")
+		_, _ = io.WriteString(w, "{\"is_image_scan_enabled\": true, \"image_scan_memory_mb\": 1, \"image_scan_syft_timeout\": 1, \"image_scan_grype_timeout\": 1, \"image_scan_cpus\": 1.5, \"image_rescan_days\": 1, \"scanner_state\": \"pulling\", \"scanner_failed_step\": \"x\", \"scanner_built_at\": \"2026-01-02T03:04:05.000000Z\", \"scanner_disk_used_bytes\": 1}")
 	}))
 	defer srv.Close()
 
@@ -495,6 +498,37 @@ func TestGeneratedServerUpdateLogDrains(t *testing.T) {
 	}
 }
 
+func TestGeneratedServerMetrics(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/servers/p-uuid/metrics" {
+			t.Errorf("got %s %s, want GET /api/v1/servers/p-uuid/metrics", r.Method, r.URL.Path)
+		}
+		if got := r.URL.Query().Get("minutes"); got != "3" {
+			t.Errorf("query minutes = %q, want %q", got, "3")
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"cpu\": [[1.5]], \"memory\": [[1.5]], \"disk\": {\"key\": [[1.5]]}, \"network\": {\"rx\": [[1.5]], \"tx\": [[1.5]]}, \"load\": {\"load1\": [[1.5]], \"load5\": [[1.5]], \"load15\": [[1.5]]}}")
+	}))
+	defer srv.Close()
+
+	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.Metrics(context.Background(), "p-uuid", &MetricsParams{Minutes: ptr(3)})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.Metrics(context.Background(), "", &MetricsParams{Minutes: ptr(3)}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
 func TestGeneratedServerGetProxy(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -503,7 +537,7 @@ func TestGeneratedServerGetProxy(t *testing.T) {
 			t.Errorf("got %s %s, want GET /api/v1/servers/p-uuid/proxy", r.Method, r.URL.Path)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"proxy_type\": \"TRAEFIK\", \"status\": \"running\", \"redirect_enabled\": true, \"redirect_url\": \"https://example.com\", \"proxy_error_page\": \"x\", \"generate_exact_labels\": true, \"traefik_certificate_resolver\": \"letsencrypt\", \"configuration\": \"x\"}")
+		_, _ = io.WriteString(w, "{\"proxy_type\": \"TRAEFIK\", \"status\": \"running\", \"redirect_enabled\": true, \"redirect_url\": \"https://example.com\", \"unknown_host_status\": 1, \"proxy_error_page\": \"x\", \"generate_exact_labels\": true, \"traefik_certificate_resolver\": \"letsencrypt\", \"configuration\": \"x\"}")
 	}))
 	defer srv.Close()
 
@@ -537,7 +571,7 @@ func TestGeneratedServerUpdateProxy(t *testing.T) {
 			t.Errorf("body is not JSON: %s", b)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"proxy_type\": \"x\", \"status\": \"x\", \"redirect_enabled\": true, \"redirect_url\": \"x\", \"proxy_error_page\": \"x\", \"generate_exact_labels\": true, \"traefik_certificate_resolver\": \"x\", \"configuration\": \"x\"}")
+		_, _ = io.WriteString(w, "{\"proxy_type\": \"x\", \"status\": \"x\", \"redirect_enabled\": true, \"redirect_url\": \"x\", \"unknown_host_status\": 1, \"proxy_error_page\": \"x\", \"generate_exact_labels\": true, \"traefik_certificate_resolver\": \"x\", \"configuration\": \"x\"}")
 	}))
 	defer srv.Close()
 
@@ -571,7 +605,7 @@ func TestGeneratedServerSaveProxyConfiguration(t *testing.T) {
 			t.Errorf("body is not JSON: %s", b)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"message\": \"Proxy configuration saved.\", \"proxy_type\": \"x\", \"status\": \"x\", \"redirect_enabled\": true, \"redirect_url\": \"x\", \"proxy_error_page\": \"x\", \"generate_exact_labels\": true, \"configuration\": \"x\"}")
+		_, _ = io.WriteString(w, "{\"message\": \"Proxy configuration saved.\", \"proxy_type\": \"x\", \"status\": \"x\", \"redirect_enabled\": true, \"redirect_url\": \"x\", \"unknown_host_status\": 1, \"proxy_error_page\": \"x\", \"generate_exact_labels\": true, \"configuration\": \"x\"}")
 	}))
 	defer srv.Close()
 
@@ -627,7 +661,7 @@ func TestGeneratedServerGetSentinel(t *testing.T) {
 			t.Errorf("got %s %s, want GET /api/v1/servers/p-uuid/sentinel", r.Method, r.URL.Path)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"is_sentinel_enabled\": true, \"is_metrics_enabled\": true, \"is_sentinel_debug_enabled\": true, \"sentinel_token\": \"x\", \"sentinel_metrics_refresh_rate_seconds\": 1, \"sentinel_metrics_history_days\": 1, \"sentinel_push_interval_seconds\": 1, \"sentinel_custom_url\": \"x\", \"sentinel_updated_at\": \"2026-01-02T03:04:05.000000Z\", \"traffic_topn\": 1, \"traffic_sample_threshold\": 1, \"traffic_retention_1h_days\": 1, \"traffic_retention_1d_days\": 1, \"is_geoip_enabled\": true, \"geoip_refresh_days\": 1, \"traffic_ip_mode\": \"full\", \"geoip_maxmind_license_key\": \"x\"}")
+		_, _ = io.WriteString(w, "{\"is_sentinel_enabled\": true, \"is_metrics_enabled\": true, \"is_sentinel_debug_enabled\": true, \"sentinel_token\": \"x\", \"sentinel_metrics_refresh_rate_seconds\": 1, \"sentinel_metrics_history_days\": 1, \"sentinel_push_interval_seconds\": 1, \"sentinel_custom_url\": \"x\", \"is_sentinel_pull_enabled\": true, \"sentinel_updated_at\": \"2026-01-02T03:04:05.000000Z\", \"traffic_topn\": 1, \"traffic_sample_threshold\": 1, \"traffic_retention_1h_days\": 1, \"traffic_retention_1d_days\": 1, \"is_geoip_enabled\": true, \"geoip_refresh_days\": 1, \"traffic_ip_mode\": \"full\", \"is_container_log_archive_enabled\": true, \"log_archive_max_file_mb\": 1, \"log_archive_max_total_mb\": 1, \"log_archive_retention_days\": 1, \"geoip_maxmind_license_key\": \"x\"}")
 	}))
 	defer srv.Close()
 
@@ -853,6 +887,40 @@ func TestGeneratedServerResetHostKey(t *testing.T) {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
 	if _, err := x.ResetHostKey(context.Background(), "", &ResetHostKeyRequest{}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedServerExec(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/servers/p-uuid/exec" {
+			t.Errorf("got %s %s, want POST /api/v1/servers/p-uuid/exec", r.Method, r.URL.Path)
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"exit_code\": 1, \"stdout\": \"x\", \"stderr\": \"x\"}")
+	}))
+	defer srv.Close()
+
+	x := &ServerInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.Exec(context.Background(), "p-uuid", &ExecRequest{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.Exec(context.Background(), "", &ExecRequest{}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

@@ -13,6 +13,28 @@ import (
 	"github.com/marconneves/coolify-sdk-go/models"
 )
 
+// ListPreviewsParams holds the optional query parameters of ListPreviews.
+type ListPreviewsParams struct {
+	// Page number. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	Page *int
+	// Items per page. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	PerPage *int
+}
+
+func (p *ListPreviewsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Page != nil {
+		q.Set("page", fmt.Sprint(*p.Page))
+	}
+	if p.PerPage != nil {
+		q.Set("per_page", fmt.Sprint(*p.PerPage))
+	}
+	return q
+}
+
 // CreatePreviewRequest is part of the Coolify API.
 type CreatePreviewRequest struct {
 	PullRequestID int `json:"pull_request_id"`
@@ -51,6 +73,19 @@ type UpdatePreviewDomainsRequestDockerComposeDomainsItem struct {
 	Domain *string `json:"domain,omitempty"`
 	// One of: www, non-www, both. Nullable.
 	Redirect *string `json:"redirect,omitempty"`
+}
+
+// ApprovePreviewRequest is part of the Coolify API.
+type ApprovePreviewRequest struct {
+	// Full SHA of the reviewed commit. It must match pending_approval_commit of the preview.
+	Commit string `json:"commit"`
+}
+
+// ApprovePreviewResponse is part of the Coolify API.
+type ApprovePreviewResponse struct {
+	Message *string `json:"message,omitempty"`
+	// Nullable.
+	DeploymentUUID *string `json:"deployment_uuid,omitempty"`
 }
 
 // CreatePublicRequest is part of the Coolify API.
@@ -155,8 +190,20 @@ type CreatePublicRequest struct {
 	LimitsCPUShares *int `json:"limits_cpu_shares,omitempty"`
 	// Custom labels.
 	CustomLabels *string `json:"custom_labels,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. Not used by the dockercompose build pack. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
 	// Custom docker run options.
 	CustomDockerRunOptions *string `json:"custom_docker_run_options,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Post deployment command.
 	PostDeploymentCommand *string `json:"post_deployment_command,omitempty"`
 	// Post deployment command container.
@@ -223,6 +270,10 @@ type CreatePublicRequest struct {
 	IncludeCoolifyDefaultVariables *bool `json:"include_coolify_default_variables,omitempty"`
 	// Make pull request deployments public.
 	IsPRDeploymentsPublicEnabled *bool `json:"is_pr_deployments_public_enabled,omitempty"`
+	// With public pull request deployments, each commit of a pull request from a fork waits for an admin to approve it. Set to false to deploy fork pull requests without approval.
+	IsPRDeploymentsPublicApprovalRequired *bool `json:"is_pr_deployments_public_approval_required,omitempty"`
+	// Copy the value of a new production environment variable to its preview copy. When false, the preview copy is empty and previews do not get preview variables that still have the production value. Default: true.
+	UseProductionValuesInPreviews *bool `json:"use_production_values_in_previews,omitempty"`
 	// Container stop grace period in seconds. Nullable.
 	StopGracePeriod *int `json:"stop_grace_period,omitempty"`
 	// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off. Default: 5.
@@ -279,6 +330,8 @@ type CreatePublicRequest struct {
 	HTTPBasicAuthArgon2idMemoryCost *int `json:"http_basic_auth_argon2id_memory_cost,omitempty"`
 	// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
 	HTTPBasicAuthArgon2idTimeCost *int `json:"http_basic_auth_argon2id_time_cost,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string `json:"ip_allowlist,omitempty"`
 	// The flag to connect the service to the predefined Docker network.
 	ConnectToDockerNetwork *bool `json:"connect_to_docker_network,omitempty"`
 	// Force domain usage even if conflicts are detected. Default is false.
@@ -408,8 +461,20 @@ type CreatePrivateGithubAppRequest struct {
 	LimitsCPUShares *int `json:"limits_cpu_shares,omitempty"`
 	// Custom labels.
 	CustomLabels *string `json:"custom_labels,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. Not used by the dockercompose build pack. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
 	// Custom docker run options.
 	CustomDockerRunOptions *string `json:"custom_docker_run_options,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Post deployment command.
 	PostDeploymentCommand *string `json:"post_deployment_command,omitempty"`
 	// Post deployment command container.
@@ -476,6 +541,10 @@ type CreatePrivateGithubAppRequest struct {
 	IncludeCoolifyDefaultVariables *bool `json:"include_coolify_default_variables,omitempty"`
 	// Make pull request deployments public.
 	IsPRDeploymentsPublicEnabled *bool `json:"is_pr_deployments_public_enabled,omitempty"`
+	// With public pull request deployments, each commit of a pull request from a fork waits for an admin to approve it. Set to false to deploy fork pull requests without approval.
+	IsPRDeploymentsPublicApprovalRequired *bool `json:"is_pr_deployments_public_approval_required,omitempty"`
+	// Copy the value of a new production environment variable to its preview copy. When false, the preview copy is empty and previews do not get preview variables that still have the production value. Default: true.
+	UseProductionValuesInPreviews *bool `json:"use_production_values_in_previews,omitempty"`
 	// Container stop grace period in seconds. Nullable.
 	StopGracePeriod *int `json:"stop_grace_period,omitempty"`
 	// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off. Default: 5.
@@ -532,6 +601,8 @@ type CreatePrivateGithubAppRequest struct {
 	HTTPBasicAuthArgon2idMemoryCost *int `json:"http_basic_auth_argon2id_memory_cost,omitempty"`
 	// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
 	HTTPBasicAuthArgon2idTimeCost *int `json:"http_basic_auth_argon2id_time_cost,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string `json:"ip_allowlist,omitempty"`
 	// The flag to connect the service to the predefined Docker network.
 	ConnectToDockerNetwork *bool `json:"connect_to_docker_network,omitempty"`
 	// Force domain usage even if conflicts are detected. Default is false.
@@ -661,8 +732,20 @@ type CreatePrivateGiteaAppRequest struct {
 	LimitsCPUShares *int `json:"limits_cpu_shares,omitempty"`
 	// Custom labels.
 	CustomLabels *string `json:"custom_labels,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. Not used by the dockercompose build pack. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
 	// Custom docker run options.
 	CustomDockerRunOptions *string `json:"custom_docker_run_options,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Post deployment command.
 	PostDeploymentCommand *string `json:"post_deployment_command,omitempty"`
 	// Post deployment command container.
@@ -729,6 +812,8 @@ type CreatePrivateGiteaAppRequest struct {
 	IncludeCoolifyDefaultVariables *bool `json:"include_coolify_default_variables,omitempty"`
 	// Make pull request deployments public.
 	IsPRDeploymentsPublicEnabled *bool `json:"is_pr_deployments_public_enabled,omitempty"`
+	// With public pull request deployments, each commit of a pull request from a fork waits for an admin to approve it. Set to false to deploy fork pull requests without approval.
+	IsPRDeploymentsPublicApprovalRequired *bool `json:"is_pr_deployments_public_approval_required,omitempty"`
 	// Container stop grace period in seconds. Nullable.
 	StopGracePeriod *int `json:"stop_grace_period,omitempty"`
 	// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off. Default: 5.
@@ -785,6 +870,8 @@ type CreatePrivateGiteaAppRequest struct {
 	HTTPBasicAuthArgon2idMemoryCost *int `json:"http_basic_auth_argon2id_memory_cost,omitempty"`
 	// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
 	HTTPBasicAuthArgon2idTimeCost *int `json:"http_basic_auth_argon2id_time_cost,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string `json:"ip_allowlist,omitempty"`
 	// The flag to connect the service to the predefined Docker network.
 	ConnectToDockerNetwork *bool `json:"connect_to_docker_network,omitempty"`
 	// Force domain usage even if conflicts are detected. Default is false.
@@ -914,8 +1001,20 @@ type CreatePrivateDeployKeyRequest struct {
 	LimitsCPUShares *int `json:"limits_cpu_shares,omitempty"`
 	// Custom labels.
 	CustomLabels *string `json:"custom_labels,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. Not used by the dockercompose build pack. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
 	// Custom docker run options.
 	CustomDockerRunOptions *string `json:"custom_docker_run_options,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Post deployment command.
 	PostDeploymentCommand *string `json:"post_deployment_command,omitempty"`
 	// Post deployment command container.
@@ -982,6 +1081,10 @@ type CreatePrivateDeployKeyRequest struct {
 	IncludeCoolifyDefaultVariables *bool `json:"include_coolify_default_variables,omitempty"`
 	// Make pull request deployments public.
 	IsPRDeploymentsPublicEnabled *bool `json:"is_pr_deployments_public_enabled,omitempty"`
+	// With public pull request deployments, each commit of a pull request from a fork waits for an admin to approve it. Set to false to deploy fork pull requests without approval.
+	IsPRDeploymentsPublicApprovalRequired *bool `json:"is_pr_deployments_public_approval_required,omitempty"`
+	// Copy the value of a new production environment variable to its preview copy. When false, the preview copy is empty and previews do not get preview variables that still have the production value. Default: true.
+	UseProductionValuesInPreviews *bool `json:"use_production_values_in_previews,omitempty"`
 	// Container stop grace period in seconds. Nullable.
 	StopGracePeriod *int `json:"stop_grace_period,omitempty"`
 	// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off. Default: 5.
@@ -1038,6 +1141,8 @@ type CreatePrivateDeployKeyRequest struct {
 	HTTPBasicAuthArgon2idMemoryCost *int `json:"http_basic_auth_argon2id_memory_cost,omitempty"`
 	// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
 	HTTPBasicAuthArgon2idTimeCost *int `json:"http_basic_auth_argon2id_time_cost,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string `json:"ip_allowlist,omitempty"`
 	// The flag to connect the service to the predefined Docker network.
 	ConnectToDockerNetwork *bool `json:"connect_to_docker_network,omitempty"`
 	// Force domain usage even if conflicts are detected. Default is false.
@@ -1141,8 +1246,20 @@ type CreateDockerfileRequest struct {
 	LimitsCPUShares *int `json:"limits_cpu_shares,omitempty"`
 	// Custom labels.
 	CustomLabels *string `json:"custom_labels,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. Not used by the dockercompose build pack. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
 	// Custom docker run options.
 	CustomDockerRunOptions *string `json:"custom_docker_run_options,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Post deployment command.
 	PostDeploymentCommand *string `json:"post_deployment_command,omitempty"`
 	// Post deployment command container.
@@ -1197,6 +1314,10 @@ type CreateDockerfileRequest struct {
 	IncludeCoolifyDefaultVariables *bool `json:"include_coolify_default_variables,omitempty"`
 	// Make pull request deployments public.
 	IsPRDeploymentsPublicEnabled *bool `json:"is_pr_deployments_public_enabled,omitempty"`
+	// With public pull request deployments, each commit of a pull request from a fork waits for an admin to approve it. Set to false to deploy fork pull requests without approval.
+	IsPRDeploymentsPublicApprovalRequired *bool `json:"is_pr_deployments_public_approval_required,omitempty"`
+	// Copy the value of a new production environment variable to its preview copy. When false, the preview copy is empty and previews do not get preview variables that still have the production value. Default: true.
+	UseProductionValuesInPreviews *bool `json:"use_production_values_in_previews,omitempty"`
 	// Container stop grace period in seconds. Nullable.
 	StopGracePeriod *int `json:"stop_grace_period,omitempty"`
 	// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off. Default: 5.
@@ -1253,6 +1374,8 @@ type CreateDockerfileRequest struct {
 	HTTPBasicAuthArgon2idMemoryCost *int `json:"http_basic_auth_argon2id_memory_cost,omitempty"`
 	// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
 	HTTPBasicAuthArgon2idTimeCost *int `json:"http_basic_auth_argon2id_time_cost,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string `json:"ip_allowlist,omitempty"`
 	// The flag to connect the service to the predefined Docker network.
 	ConnectToDockerNetwork *bool `json:"connect_to_docker_network,omitempty"`
 	// Force domain usage even if conflicts are detected. Default is false.
@@ -1270,30 +1393,45 @@ type CreateDockerfileResponse struct {
 	UUID *string `json:"uuid,omitempty"`
 }
 
+// ExecRequest is part of the Coolify API.
+type ExecRequest struct {
+	// Shell command to execute in the application container.
+	Command string `json:"command"`
+	// Command timeout in seconds. Maximum 10 seconds. Defaults to 10 seconds.
+	Timeout *int `json:"timeout,omitempty"`
+	// Optional container name when the application has multiple running containers.
+	Container *string `json:"container,omitempty"`
+	// Optional server UUID when the application runs on multiple servers.
+	ServerUUID *string `json:"server_uuid,omitempty"`
+	// Optional preview pull request identifier.
+	PullRequestID *int `json:"pull_request_id,omitempty"`
+}
+
+// ExecResponse is part of the Coolify API.
+type ExecResponse struct {
+	ExitCode *int    `json:"exit_code,omitempty"`
+	Stdout   *string `json:"stdout,omitempty"`
+	Stderr   *string `json:"stderr,omitempty"`
+}
+
 // LogsParams holds the optional query parameters of Logs.
 type LogsParams struct {
-	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
-	Since *string
-	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
-	Until *string
 	// Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
 	Lines *string
 	// Show timestamps in the logs.
 	ShowTimestamps *bool
 	// Return logs only from the container of the Docker Compose service with this name. Returns 404 when no container matches. Stopped containers are included.
 	ServiceName *string
+	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Since *string
+	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Until *string
 }
 
 func (p *LogsParams) values() url.Values {
 	q := url.Values{}
 	if p == nil {
 		return q
-	}
-	if p.Since != nil {
-		q.Set("since", fmt.Sprint(*p.Since))
-	}
-	if p.Until != nil {
-		q.Set("until", fmt.Sprint(*p.Until))
 	}
 	if p.Lines != nil {
 		q.Set("lines", fmt.Sprint(*p.Lines))
@@ -1303,6 +1441,12 @@ func (p *LogsParams) values() url.Values {
 	}
 	if p.ServiceName != nil {
 		q.Set("service_name", fmt.Sprint(*p.ServiceName))
+	}
+	if p.Since != nil {
+		q.Set("since", fmt.Sprint(*p.Since))
+	}
+	if p.Until != nil {
+		q.Set("until", fmt.Sprint(*p.Until))
 	}
 	return q
 }
@@ -1314,28 +1458,22 @@ type LogsResponse struct {
 
 // PreviewLogsParams holds the optional query parameters of PreviewLogs.
 type PreviewLogsParams struct {
-	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
-	Since *string
-	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
-	Until *string
 	// Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
 	Lines *string
 	// Show timestamps in the logs.
 	ShowTimestamps *bool
 	// Return logs only from the container of the Docker Compose service with this name. Returns 404 when no container matches. Stopped containers are included.
 	ServiceName *string
+	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Since *string
+	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Until *string
 }
 
 func (p *PreviewLogsParams) values() url.Values {
 	q := url.Values{}
 	if p == nil {
 		return q
-	}
-	if p.Since != nil {
-		q.Set("since", fmt.Sprint(*p.Since))
-	}
-	if p.Until != nil {
-		q.Set("until", fmt.Sprint(*p.Until))
 	}
 	if p.Lines != nil {
 		q.Set("lines", fmt.Sprint(*p.Lines))
@@ -1345,6 +1483,12 @@ func (p *PreviewLogsParams) values() url.Values {
 	}
 	if p.ServiceName != nil {
 		q.Set("service_name", fmt.Sprint(*p.ServiceName))
+	}
+	if p.Since != nil {
+		q.Set("since", fmt.Sprint(*p.Since))
+	}
+	if p.Until != nil {
+		q.Set("until", fmt.Sprint(*p.Until))
 	}
 	return q
 }
@@ -1478,6 +1622,31 @@ type AddDestinationRequest struct {
 	DestinationUUID string `json:"destination_uuid"`
 }
 
+// DeployDestinationParams holds the optional query parameters of DeployDestination.
+type DeployDestinationParams struct {
+	// Force rebuild.
+	Force *bool
+}
+
+func (p *DeployDestinationParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Force != nil {
+		q.Set("force", fmt.Sprint(*p.Force))
+	}
+	return q
+}
+
+// DeployDestinationResponse is part of the Coolify API.
+type DeployDestinationResponse struct {
+	// Message.
+	Message *string `json:"message,omitempty"`
+	// UUID of the deployment.
+	DeploymentUUID *string `json:"deployment_uuid,omitempty"`
+}
+
 // CreateDNSRecordResponse is part of the Coolify API.
 type CreateDNSRecordResponse struct {
 	Record *models.ManagedDnsRecord `json:"record,omitempty"`
@@ -1490,7 +1659,7 @@ type ReplaceDNSRecordResponse struct {
 
 // ReleaseDNSRecordParams holds the optional query parameters of ReleaseDNSRecord.
 type ReleaseDNSRecordParams struct {
-	// Delete the record at Cloudflare. Default: true.
+	// Delete the record at the DNS provider. Default: true.
 	DeleteRecord *bool
 }
 
@@ -1510,6 +1679,50 @@ type ReleaseDNSRecordResponse struct {
 	// One of: deleted, already_gone, not_owned, changed_externally, kept.
 	Result  *string `json:"result,omitempty"`
 	Message *string `json:"message,omitempty"`
+}
+
+// MetricsParams holds the optional query parameters of Metrics.
+type MetricsParams struct {
+	// Number of minutes of metric history before now. Cannot be sent with from or to. Cannot exceed the Sentinel metrics retention period of the server.
+	Minutes *int
+	// Start of the metric history, as an ISO 8601 date. Cannot be older than the Sentinel metrics retention period of the server. The window length is rounded up to whole minutes, so the history can start up to a minute before from.
+	From *string
+	// End of the metric history, as an ISO 8601 date after from. Needs from. Defaults to now.
+	To *string
+}
+
+func (p *MetricsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Minutes != nil {
+		q.Set("minutes", fmt.Sprint(*p.Minutes))
+	}
+	if p.From != nil {
+		q.Set("from", fmt.Sprint(*p.From))
+	}
+	if p.To != nil {
+		q.Set("to", fmt.Sprint(*p.To))
+	}
+	return q
+}
+
+// TrafficParams holds the optional query parameters of Traffic.
+type TrafficParams struct {
+	// Time range of the traffic analytics.
+	Range *string
+}
+
+func (p *TrafficParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Range != nil {
+		q.Set("range", fmt.Sprint(*p.Range))
+	}
+	return q
 }
 
 // CreateScheduledTaskRequest is part of the Coolify API.
@@ -1553,10 +1766,108 @@ type UpdateScheduledTaskRequest struct {
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
+// ListScheduledTaskExecutionsParams holds the optional query parameters of ListScheduledTaskExecutions.
+type ListScheduledTaskExecutionsParams struct {
+	// Page number. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	Page *int
+	// Items per page. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	PerPage *int
+}
+
+func (p *ListScheduledTaskExecutionsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Page != nil {
+		q.Set("page", fmt.Sprint(*p.Page))
+	}
+	if p.PerPage != nil {
+		q.Set("per_page", fmt.Sprint(*p.PerPage))
+	}
+	return q
+}
+
 // ConfigureSecretManagerRequest is part of the Coolify API.
 type ConfigureSecretManagerRequest struct {
+	// Source name: lowercase letters, digits, - and _. Variables reference a named source as {{vault.<name>.KEY}}.
+	Name                 *string        `json:"name,omitempty"`
 	IntegrationTokenUUID string         `json:"integration_token_uuid"`
 	Settings             map[string]any `json:"settings,omitempty"`
+}
+
+// PrepareStaticSiteArchiveS3UploadRequest is part of the Coolify API.
+type PrepareStaticSiteArchiveS3UploadRequest struct {
+	// The archive site that this upload is a new version of.
+	ApplicationUUID *string `json:"application_uuid,omitempty"`
+}
+
+// PrepareStaticSiteArchiveS3UploadResponse is part of the Coolify API.
+type PrepareStaticSiteArchiveS3UploadResponse struct {
+	UploadID *string `json:"upload_id,omitempty"`
+	// The presigned PUT URL.
+	URL *string `json:"url,omitempty"`
+	// Headers to send with the PUT request.
+	Headers   map[string]string `json:"headers,omitempty"`
+	ExpiresAt *string           `json:"expires_at,omitempty"`
+}
+
+// CreateStaticSiteArchiveRequest is part of the Coolify API.
+type CreateStaticSiteArchiveRequest struct {
+	// The project UUID.
+	ProjectUUID string `json:"project_uuid"`
+	// The server UUID.
+	ServerUUID string `json:"server_uuid"`
+	// The environment name. You need to provide at least one of environment_name or environment_uuid.
+	EnvironmentName *string `json:"environment_name,omitempty"`
+	// The environment UUID. You need to provide at least one of environment_name or environment_uuid.
+	EnvironmentUUID *string `json:"environment_uuid,omitempty"`
+	// The destination UUID. Required when the server has more than one destination.
+	DestinationUUID *string `json:"destination_uuid,omitempty"`
+	// The application name.
+	Name *string `json:"name,omitempty"`
+	// The application description.
+	Description *string `json:"description,omitempty"`
+	// The application URLs in a comma-separated list.
+	Domains *string `json:"domains,omitempty"`
+	// Generate a domain when domains is empty.
+	AutogenerateDomain *bool `json:"autogenerate_domain,omitempty"`
+	// Use the domains even when another resource uses them.
+	ForceDomainOverride *bool `json:"force_domain_override,omitempty"`
+	// Serve index.html for unknown paths (single-page application).
+	IsSpa *bool `json:"is_spa,omitempty"`
+	// A completed upload from POST /applications/archive/uploads.
+	UploadID *string `json:"upload_id,omitempty"`
+}
+
+// CreateStaticSiteArchiveResponse is part of the Coolify API.
+type CreateStaticSiteArchiveResponse struct {
+	UUID *string `json:"uuid,omitempty"`
+	// Nullable.
+	Domains *string `json:"domains,omitempty"`
+	// The page of the application in the Coolify UI. Nullable.
+	Link *string `json:"link,omitempty"`
+	// Set when a deployment was queued.
+	DeploymentUUID *string `json:"deployment_uuid,omitempty"`
+	// Set when the deployment could not be queued.
+	Message *string `json:"message,omitempty"`
+}
+
+// DeployStaticSiteArchiveRequest is part of the Coolify API.
+type DeployStaticSiteArchiveRequest struct {
+	// A completed upload from POST /applications/archive/uploads.
+	UploadID string `json:"upload_id"`
+}
+
+// DeployStaticSiteArchiveResponse is part of the Coolify API.
+type DeployStaticSiteArchiveResponse struct {
+	DeploymentUUID *string `json:"deployment_uuid,omitempty"`
+	// The site version.
+	SHA *string `json:"sha,omitempty"`
+	// Nullable.
+	Domains *string `json:"domains,omitempty"`
+	// The page of the application in the Coolify UI. Nullable.
+	Link *string `json:"link,omitempty"`
 }
 
 // ListStorageBackupExecutionsParams holds the optional query parameters of ListStorageBackupExecutions.
@@ -1630,12 +1941,12 @@ func (p *VulnerabilitiesParams) values() url.Values {
 // ListPreviews list the preview deployments of an application, newest pull request first.
 //
 // GET /api/v1/applications/{uuid}/previews (operationId: list-preview-deployments-by-application-uuid)
-func (x *ApplicationInstance) ListPreviews(ctx context.Context, uuid string) ([]models.ApplicationPreview, error) {
+func (x *ApplicationInstance) ListPreviews(ctx context.Context, uuid string, params *ListPreviewsParams) ([]models.ApplicationPreview, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
 	var out []models.ApplicationPreview
-	if err := x.client.Do(ctx, "GET", "applications/"+url.PathEscape(uuid)+"/previews", nil, nil, &out); err != nil {
+	if err := x.client.Do(ctx, "GET", "applications/"+url.PathEscape(uuid)+"/previews", params.values(), nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1699,6 +2010,26 @@ func (x *ApplicationInstance) UpdatePreviewDomains(ctx context.Context, uuid str
 		in = body
 	}
 	return x.client.Do(ctx, "PATCH", "applications/"+url.PathEscape(uuid)+"/previews/"+strconv.Itoa(pullRequestID), nil, in, nil)
+}
+
+// ApprovePreview approve the commit of a fork pull request that waits for approval, and queue its deployment. Send the commit that you reviewed (pending_approval_commit of the preview). Needs admin or owner permissions and a token with the `write` and `deploy` abilities.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/applications/{uuid}/previews/{pull_request_id}/approve (operationId: approve-preview-commit-by-pull-request-id)
+func (x *ApplicationInstance) ApprovePreview(ctx context.Context, uuid string, pullRequestID int, body *ApprovePreviewRequest) (*ApprovePreviewResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	var in any
+	if body != nil {
+		in = body
+	}
+	out := new(ApprovePreviewResponse)
+	if err := x.client.Do(ctx, "POST", "applications/"+url.PathEscape(uuid)+"/previews/"+strconv.Itoa(pullRequestID)+"/approve", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // CreatePublic create new application based on a public git repository.
@@ -1771,6 +2102,26 @@ func (x *ApplicationInstance) CreateDockerfile(ctx context.Context, body *Create
 	}
 	out := new(CreateDockerfileResponse)
 	if err := x.client.Do(ctx, "POST", "applications/dockerfile", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Exec execute a non-interactive shell command inside a running application container.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/applications/{uuid}/exec (operationId: execute-command-on-application-by-uuid)
+func (x *ApplicationInstance) Exec(ctx context.Context, uuid string, body *ExecRequest) (*ExecResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	var in any
+	if body != nil {
+		in = body
+	}
+	out := new(ExecResponse)
+	if err := x.client.Do(ctx, "POST", "applications/"+url.PathEscape(uuid)+"/exec", nil, in, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -2039,6 +2390,25 @@ func (x *ApplicationInstance) RemoveDestination(ctx context.Context, uuid string
 	return x.client.Do(ctx, "DELETE", "applications/"+url.PathEscape(uuid)+"/destinations/"+url.PathEscape(destinationUUID), nil, nil, nil)
 }
 
+// DeployDestination queue a deployment of the application to a single destination (primary or attached) without redeploying the other destinations.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/applications/{uuid}/destinations/{destination_uuid}/deploy (operationId: deploy-application-destination)
+func (x *ApplicationInstance) DeployDestination(ctx context.Context, uuid string, destinationUUID string, params *DeployDestinationParams) (*DeployDestinationResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	if destinationUUID == "" {
+		return nil, errors.New("coolify: destination_uuid is required")
+	}
+	out := new(DeployDestinationResponse)
+	if err := x.client.Do(ctx, "POST", "applications/"+url.PathEscape(uuid)+"/destinations/"+url.PathEscape(destinationUUID)+"/deploy", params.values(), nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GetDNS dNS providers and managed DNS records for the domains of an application.
 //
 // GET /api/v1/applications/{uuid}/dns (operationId: get-application-dns)
@@ -2053,7 +2423,7 @@ func (x *ApplicationInstance) GetDNS(ctx context.Context, uuid string) (*models.
 	return out, nil
 }
 
-// CreateDNSRecord create a DNS record at Cloudflare that points a domain of the application to its server. An existing record with the same address is adopted.
+// CreateDNSRecord create a DNS record at the DNS provider that points a domain of the application to its server. An existing record with the same address is adopted.
 //
 // POST /api/v1/applications/{uuid}/dns (operationId: create-application-dns-record)
 func (x *ApplicationInstance) CreateDNSRecord(ctx context.Context, uuid string, body *models.CreateDnsRecordRequest) (*CreateDNSRecordResponse, error) {
@@ -2089,7 +2459,7 @@ func (x *ApplicationInstance) ReplaceDNSRecord(ctx context.Context, uuid string,
 	return out, nil
 }
 
-// ReleaseDNSRecord release the managed DNS record of a hostname that the application no longer uses. Coolify deletes the record at Cloudflare only when it created the record, the record did not change, and no other resource uses the hostname. Removing a domain through the API already queues this release; use this endpoint to retry it or to keep the record.
+// ReleaseDNSRecord release the managed DNS record of a hostname that the application no longer uses. Coolify deletes the record at the DNS provider only when it created the record, the record did not change, and no other resource uses the hostname. Removing a domain through the API already queues this release; use this endpoint to retry it or to keep the record.
 //
 // DELETE /api/v1/applications/{uuid}/dns/{hostname} (operationId: release-application-dns-record)
 func (x *ApplicationInstance) ReleaseDNSRecord(ctx context.Context, uuid string, hostname string, params *ReleaseDNSRecordParams) (*ReleaseDNSRecordResponse, error) {
@@ -2101,6 +2471,54 @@ func (x *ApplicationInstance) ReleaseDNSRecord(ctx context.Context, uuid string,
 	}
 	out := new(ReleaseDNSRecordResponse)
 	if err := x.client.Do(ctx, "DELETE", "applications/"+url.PathEscape(uuid)+"/dns/"+url.PathEscape(hostname), params.values(), nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ExportConfig export one application as a coolify.json file for its environment. Variable values are never exported. Requires the `read:sensitive` or `root` token ability, because commands and Compose files can hold credentials.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/applications/{uuid}/config/export (operationId: export-application-config)
+func (x *ApplicationInstance) ExportConfig(ctx context.Context, uuid string) (json.RawMessage, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	var out json.RawMessage
+	if err := x.client.Do(ctx, "GET", "applications/"+url.PathEscape(uuid)+"/config/export", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Metrics get the CPU and memory history that Sentinel collects for the container of an application. Send minutes, or from with an optional to. The retention period is the one of the server of the application.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/applications/{uuid}/metrics (operationId: get-application-metrics-by-uuid)
+func (x *ApplicationInstance) Metrics(ctx context.Context, uuid string, params *MetricsParams) (*models.ContainerMetrics, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	out := new(models.ContainerMetrics)
+	if err := x.client.Do(ctx, "GET", "applications/"+url.PathEscape(uuid)+"/metrics", params.values(), nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Traffic get the traffic analytics of an application.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/applications/{uuid}/traffic (operationId: get-application-traffic-by-uuid)
+func (x *ApplicationInstance) Traffic(ctx context.Context, uuid string, params *TrafficParams) (*models.ResourceTraffic, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	out := new(models.ResourceTraffic)
+	if err := x.client.Do(ctx, "GET", "applications/"+url.PathEscape(uuid)+"/traffic", params.values(), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -2179,7 +2597,7 @@ func (x *ApplicationInstance) UpdateScheduledTask(ctx context.Context, uuid stri
 // ListScheduledTaskExecutions list all executions for a scheduled task on an application.
 //
 // GET /api/v1/applications/{uuid}/scheduled-tasks/{task_uuid}/executions (operationId: list-scheduled-task-executions-by-application-uuid)
-func (x *ApplicationInstance) ListScheduledTaskExecutions(ctx context.Context, uuid string, taskUUID string) ([]models.ScheduledTaskExecution, error) {
+func (x *ApplicationInstance) ListScheduledTaskExecutions(ctx context.Context, uuid string, taskUUID string, params *ListScheduledTaskExecutionsParams) ([]models.ScheduledTaskExecution, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
@@ -2187,7 +2605,7 @@ func (x *ApplicationInstance) ListScheduledTaskExecutions(ctx context.Context, u
 		return nil, errors.New("coolify: task_uuid is required")
 	}
 	var out []models.ScheduledTaskExecution
-	if err := x.client.Do(ctx, "GET", "applications/"+url.PathEscape(uuid)+"/scheduled-tasks/"+url.PathEscape(taskUUID)+"/executions", nil, nil, &out); err != nil {
+	if err := x.client.Do(ctx, "GET", "applications/"+url.PathEscape(uuid)+"/scheduled-tasks/"+url.PathEscape(taskUUID)+"/executions", params.values(), nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -2218,6 +2636,79 @@ func (x *ApplicationInstance) ConfigureSecretManager(ctx context.Context, uuid s
 		in = body
 	}
 	return x.client.Do(ctx, "PATCH", "applications/"+url.PathEscape(uuid)+"/secret-manager", nil, in, nil)
+}
+
+// PrepareStaticSiteArchiveS3Upload return a presigned URL that uploads an archive straight to the upload storage that the instance admin selected, so the archive does not use the disk of the Coolify instance. When the instance has an upload storage, use this instead of /applications/archive/uploads, which then returns 409. Send the archive with one PUT request to the URL, with the returned headers, before expires_at. Then use the upload_id like the upload_id of a direct upload. Creating or deploying the site reads the archive from the bucket to check it (at most 1 GiB), and the deployment deletes it from the bucket. The upload is kept for 24 hours, and a team keeps its 3 newest uploads.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/applications/archive/uploads/s3 (operationId: prepare-static-site-archive-s3-upload)
+func (x *ApplicationInstance) PrepareStaticSiteArchiveS3Upload(ctx context.Context, body *PrepareStaticSiteArchiveS3UploadRequest) (*PrepareStaticSiteArchiveS3UploadResponse, error) {
+	var in any
+	if body != nil {
+		in = body
+	}
+	out := new(PrepareStaticSiteArchiveS3UploadResponse)
+	if err := x.client.Do(ctx, "POST", "applications/archive/uploads/s3", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateStaticSiteArchive create a static site that is deployed from uploaded archives instead of a Git repository. With upload_id, the uploaded archive becomes the first version of the site and is deployed, which needs a token with the deploy ability.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/applications/archive (operationId: create-static-site-archive-application)
+func (x *ApplicationInstance) CreateStaticSiteArchive(ctx context.Context, body *CreateStaticSiteArchiveRequest) (*CreateStaticSiteArchiveResponse, error) {
+	var in any
+	if body != nil {
+		in = body
+	}
+	out := new(CreateStaticSiteArchiveResponse)
+	if err := x.client.Do(ctx, "POST", "applications/archive", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeployStaticSiteArchive make an uploaded archive the current version of a static site that is deployed from archives, and build and deploy it. Needs a token with the write and deploy abilities.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/applications/{uuid}/archive (operationId: deploy-static-site-archive)
+func (x *ApplicationInstance) DeployStaticSiteArchive(ctx context.Context, uuid string, body *DeployStaticSiteArchiveRequest) (*DeployStaticSiteArchiveResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	var in any
+	if body != nil {
+		in = body
+	}
+	out := new(DeployStaticSiteArchiveResponse)
+	if err := x.client.Do(ctx, "POST", "applications/"+url.PathEscape(uuid)+"/archive", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetStorageBackupSchedule get the backup schedule of an application storage.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/applications/{uuid}/storages/{storage_uuid}/backups (operationId: get-application-storage-backup-schedule)
+func (x *ApplicationInstance) GetStorageBackupSchedule(ctx context.Context, uuid string, storageUUID string) (*models.VolumeBackupScheduleResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	if storageUUID == "" {
+		return nil, errors.New("coolify: storage_uuid is required")
+	}
+	out := new(models.VolumeBackupScheduleResponse)
+	if err := x.client.Do(ctx, "GET", "applications/"+url.PathEscape(uuid)+"/storages/"+url.PathEscape(storageUUID)+"/backups", nil, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // SetStorageBackupSchedule create or replace the backup schedule for an application persistent volume or directory storage. A schedule with stop_during_backup needs a token with the deploy permission.

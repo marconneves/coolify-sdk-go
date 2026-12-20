@@ -37,7 +37,7 @@ type ReplaceDNSRecordResponse struct {
 
 // ReleaseDNSRecordParams holds the optional query parameters of ReleaseDNSRecord.
 type ReleaseDNSRecordParams struct {
-	// Delete the record at Cloudflare. Default: true.
+	// Delete the record at the DNS provider. Default: true.
 	DeleteRecord *bool
 }
 
@@ -57,6 +57,23 @@ type ReleaseDNSRecordResponse struct {
 	// One of: deleted, already_gone, not_owned, changed_externally, kept.
 	Result  *string `json:"result,omitempty"`
 	Message *string `json:"message,omitempty"`
+}
+
+// TrafficParams holds the optional query parameters of Traffic.
+type TrafficParams struct {
+	// Time range of the traffic analytics.
+	Range *string
+}
+
+func (p *TrafficParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Range != nil {
+		q.Set("range", fmt.Sprint(*p.Range))
+	}
+	return q
 }
 
 // CreateScheduledTaskRequest is part of the Coolify API.
@@ -98,6 +115,28 @@ type UpdateScheduledTaskRequest struct {
 	UseShell *bool `json:"use_shell,omitempty"`
 	// The flag to indicate if the scheduled task is enabled. An enabled task requires the deploy ability.
 	Enabled *bool `json:"enabled,omitempty"`
+}
+
+// ListScheduledTaskExecutionsParams holds the optional query parameters of ListScheduledTaskExecutions.
+type ListScheduledTaskExecutionsParams struct {
+	// Page number. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	Page *int
+	// Items per page. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	PerPage *int
+}
+
+func (p *ListScheduledTaskExecutionsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Page != nil {
+		q.Set("page", fmt.Sprint(*p.Page))
+	}
+	if p.PerPage != nil {
+		q.Set("per_page", fmt.Sprint(*p.PerPage))
+	}
+	return q
 }
 
 // UpdateApplicationParams holds the optional query parameters of UpdateApplication.
@@ -151,12 +190,12 @@ type UpdateApplicationRequest struct {
 
 // ApplicationLogsParams holds the optional query parameters of ApplicationLogs.
 type ApplicationLogsParams struct {
-	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
-	Since *string
-	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
-	Until *string
 	// Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
 	Lines *string
+	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Since *string
+	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Until *string
 }
 
 func (p *ApplicationLogsParams) values() url.Values {
@@ -164,14 +203,14 @@ func (p *ApplicationLogsParams) values() url.Values {
 	if p == nil {
 		return q
 	}
+	if p.Lines != nil {
+		q.Set("lines", fmt.Sprint(*p.Lines))
+	}
 	if p.Since != nil {
 		q.Set("since", fmt.Sprint(*p.Since))
 	}
 	if p.Until != nil {
 		q.Set("until", fmt.Sprint(*p.Until))
-	}
-	if p.Lines != nil {
-		q.Set("lines", fmt.Sprint(*p.Lines))
 	}
 	return q
 }
@@ -183,12 +222,12 @@ type ApplicationLogsResponse struct {
 
 // ApplicationLogsPostParams holds the optional query parameters of ApplicationLogsPost.
 type ApplicationLogsPostParams struct {
-	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
-	Since *string
-	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
-	Until *string
 	// Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
 	Lines *string
+	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Since *string
+	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Until *string
 }
 
 func (p *ApplicationLogsPostParams) values() url.Values {
@@ -196,14 +235,14 @@ func (p *ApplicationLogsPostParams) values() url.Values {
 	if p == nil {
 		return q
 	}
+	if p.Lines != nil {
+		q.Set("lines", fmt.Sprint(*p.Lines))
+	}
 	if p.Since != nil {
 		q.Set("since", fmt.Sprint(*p.Since))
 	}
 	if p.Until != nil {
 		q.Set("until", fmt.Sprint(*p.Until))
-	}
-	if p.Lines != nil {
-		q.Set("lines", fmt.Sprint(*p.Lines))
 	}
 	return q
 }
@@ -267,12 +306,12 @@ type UpdateDatabaseRequest struct {
 
 // DatabaseLogsParams holds the optional query parameters of DatabaseLogs.
 type DatabaseLogsParams struct {
-	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
-	Since *string
-	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
-	Until *string
 	// Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
 	Lines *string
+	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Since *string
+	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Until *string
 }
 
 func (p *DatabaseLogsParams) values() url.Values {
@@ -280,14 +319,14 @@ func (p *DatabaseLogsParams) values() url.Values {
 	if p == nil {
 		return q
 	}
+	if p.Lines != nil {
+		q.Set("lines", fmt.Sprint(*p.Lines))
+	}
 	if p.Since != nil {
 		q.Set("since", fmt.Sprint(*p.Since))
 	}
 	if p.Until != nil {
 		q.Set("until", fmt.Sprint(*p.Until))
-	}
-	if p.Lines != nil {
-		q.Set("lines", fmt.Sprint(*p.Lines))
 	}
 	return q
 }
@@ -330,6 +369,53 @@ type RestartDatabaseResponse struct {
 // StopDatabaseResponse is part of the Coolify API.
 type StopDatabaseResponse struct {
 	Message *string `json:"message,omitempty"`
+}
+
+// ListParams holds the optional query parameters of List.
+type ListParams struct {
+	// Filter services by project UUID.
+	ProjectUUID *string
+	// Filter services by environment UUID.
+	EnvironmentUUID *string
+	// Filter services by the UUID of the server they are deployed to.
+	ServerUUID *string
+	// Filter services by status (case-insensitive substring, for example running or exited).
+	Status *string
+	// Filter services by name (case-insensitive substring).
+	Name *string
+	// Page number. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	Page *int
+	// Items per page. With page or per_page, the list is paginated and the X-Total-Count header gives the total.
+	PerPage *int
+}
+
+func (p *ListParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.ProjectUUID != nil {
+		q.Set("project_uuid", fmt.Sprint(*p.ProjectUUID))
+	}
+	if p.EnvironmentUUID != nil {
+		q.Set("environment_uuid", fmt.Sprint(*p.EnvironmentUUID))
+	}
+	if p.ServerUUID != nil {
+		q.Set("server_uuid", fmt.Sprint(*p.ServerUUID))
+	}
+	if p.Status != nil {
+		q.Set("status", fmt.Sprint(*p.Status))
+	}
+	if p.Name != nil {
+		q.Set("name", fmt.Sprint(*p.Name))
+	}
+	if p.Page != nil {
+		q.Set("page", fmt.Sprint(*p.Page))
+	}
+	if p.PerPage != nil {
+		q.Set("per_page", fmt.Sprint(*p.PerPage))
+	}
+	return q
 }
 
 // CreateRequest is part of the Coolify API.
@@ -470,14 +556,14 @@ type UpdateResponse struct {
 type LogsParams struct {
 	// Sub-service name from `GET /services/{uuid}` under `applications[].name` or `databases[].name`. Do not use `human_name` or the Docker container name with the service UUID suffix.
 	SubServiceName *string
-	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
-	Since *string
-	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
-	Until *string
 	// Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
 	Lines *string
 	// Show timestamps in the logs.
 	ShowTimestamps *bool
+	// Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Since *string
+	// Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time. (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Until *string
 }
 
 func (p *LogsParams) values() url.Values {
@@ -488,17 +574,17 @@ func (p *LogsParams) values() url.Values {
 	if p.SubServiceName != nil {
 		q.Set("sub_service_name", fmt.Sprint(*p.SubServiceName))
 	}
-	if p.Since != nil {
-		q.Set("since", fmt.Sprint(*p.Since))
-	}
-	if p.Until != nil {
-		q.Set("until", fmt.Sprint(*p.Until))
-	}
 	if p.Lines != nil {
 		q.Set("lines", fmt.Sprint(*p.Lines))
 	}
 	if p.ShowTimestamps != nil {
 		q.Set("show_timestamps", fmt.Sprint(*p.ShowTimestamps))
+	}
+	if p.Since != nil {
+		q.Set("since", fmt.Sprint(*p.Since))
+	}
+	if p.Until != nil {
+		q.Set("until", fmt.Sprint(*p.Until))
 	}
 	return q
 }
@@ -520,6 +606,8 @@ type CreateEnvRequest struct {
 	IsMultiline *bool `json:"is_multiline,omitempty"`
 	// If true, the saved value is hidden in the UI and API responses. A lock is permanent: false does not unlock a locked variable, but a new value can still replace the locked one. MCP never returns environment variable values.
 	IsShownOnce *bool `json:"is_shown_once,omitempty"`
+	// Docker Compose services that get this variable. Null or an empty list means all services. Only for Docker Compose resources. Nullable.
+	ComposeServices []string `json:"compose_services,omitempty"`
 	// Available at runtime. Defaults to true. (Accepted by the API, missing from the OpenAPI document.)
 	IsRuntime *bool `json:"is_runtime,omitempty"`
 	// Available at build time. Defaults to true. (Accepted by the API, missing from the OpenAPI document.)
@@ -545,6 +633,8 @@ type UpdateEnvRequest struct {
 	IsMultiline *bool `json:"is_multiline,omitempty"`
 	// If true, the saved value is hidden in the UI and API responses. A lock is permanent: false does not unlock a locked variable, but a new value can still replace the locked one. MCP never returns environment variable values.
 	IsShownOnce *bool `json:"is_shown_once,omitempty"`
+	// Docker Compose services that get this variable. Null or an empty list means all services. Only for Docker Compose resources. Nullable.
+	ComposeServices []string `json:"compose_services,omitempty"`
 	// Available at runtime. Defaults to true. (Accepted by the API, missing from the OpenAPI document.)
 	IsRuntime *bool `json:"is_runtime,omitempty"`
 	// Available at build time. Defaults to true. (Accepted by the API, missing from the OpenAPI document.)
@@ -570,6 +660,8 @@ type UpdateEnvsBulkRequestDataItem struct {
 	IsMultiline *bool `json:"is_multiline,omitempty"`
 	// If true, the saved value is hidden in the UI and API responses. A lock is permanent: false does not unlock a locked variable, but a new value can still replace the locked one. MCP never returns environment variable values.
 	IsShownOnce *bool `json:"is_shown_once,omitempty"`
+	// Docker Compose services that get this variable. Null or an empty list means all services. Only for Docker Compose resources. Nullable.
+	ComposeServices []string `json:"compose_services,omitempty"`
 	// Available at runtime. Defaults to true. (Accepted by the API, missing from the OpenAPI document.)
 	IsRuntime *bool `json:"is_runtime,omitempty"`
 	// Available at build time. Defaults to true. (Accepted by the API, missing from the OpenAPI document.)
@@ -608,6 +700,8 @@ type MigrateRequest struct {
 // StartResponse is part of the Coolify API.
 type StartResponse struct {
 	Message *string `json:"message,omitempty"`
+	// ID of the activity running the start. Poll it with GET /services/{uuid}/activities/{activity_id}.
+	ActivityID *int `json:"activity_id,omitempty"`
 }
 
 // StopParams holds the optional query parameters of Stop.
@@ -652,6 +746,23 @@ func (p *RestartParams) values() url.Values {
 // RestartResponse is part of the Coolify API.
 type RestartResponse struct {
 	Message *string `json:"message,omitempty"`
+	// ID of the activity running the restart. Poll it with GET /services/{uuid}/activities/{activity_id}.
+	ActivityID *int `json:"activity_id,omitempty"`
+}
+
+// GetActivityResponse is part of the Coolify API.
+type GetActivityResponse struct {
+	ID *int `json:"id,omitempty"`
+	// One of queued, in_progress, finished, error, killed, cancelled, closed.
+	Status *string `json:"status,omitempty"`
+	// Nullable.
+	ExitCode *int `json:"exit_code,omitempty"`
+	// Combined output of the executed commands. Null unless the token has the read:sensitive ability and its user is an admin or owner of the team. Nullable.
+	Output    *string `json:"output,omitempty"`
+	CreatedAt *string `json:"created_at,omitempty"`
+	UpdatedAt *string `json:"updated_at,omitempty"`
+	// Null while the activity is still running. Nullable.
+	FinishedAt *string `json:"finished_at,omitempty"`
 }
 
 // ListStoragesResponse is part of the Coolify API.
@@ -800,7 +911,7 @@ func (x *ServiceInstance) GetDNS(ctx context.Context, uuid string) (*models.Reso
 	return out, nil
 }
 
-// CreateDNSRecord create a DNS record at Cloudflare that points a domain of the service to its server. An existing record with the same address is adopted.
+// CreateDNSRecord create a DNS record at the DNS provider that points a domain of the service to its server. An existing record with the same address is adopted.
 //
 // POST /api/v1/services/{uuid}/dns (operationId: create-service-dns-record)
 func (x *ServiceInstance) CreateDNSRecord(ctx context.Context, uuid string, body *models.CreateDnsRecordRequest) (*CreateDNSRecordResponse, error) {
@@ -836,7 +947,7 @@ func (x *ServiceInstance) ReplaceDNSRecord(ctx context.Context, uuid string, bod
 	return out, nil
 }
 
-// ReleaseDNSRecord release the managed DNS record of a hostname that the service no longer uses. Coolify deletes the record at Cloudflare only when it created the record, the record did not change, and no other resource uses the hostname. Removing a domain through the API already queues this release; use this endpoint to retry it or to keep the record.
+// ReleaseDNSRecord release the managed DNS record of a hostname that the service no longer uses. Coolify deletes the record at the DNS provider only when it created the record, the record did not change, and no other resource uses the hostname. Removing a domain through the API already queues this release; use this endpoint to retry it or to keep the record.
 //
 // DELETE /api/v1/services/{uuid}/dns/{hostname} (operationId: release-service-dns-record)
 func (x *ServiceInstance) ReleaseDNSRecord(ctx context.Context, uuid string, hostname string, params *ReleaseDNSRecordParams) (*ReleaseDNSRecordResponse, error) {
@@ -848,6 +959,22 @@ func (x *ServiceInstance) ReleaseDNSRecord(ctx context.Context, uuid string, hos
 	}
 	out := new(ReleaseDNSRecordResponse)
 	if err := x.client.Do(ctx, "DELETE", "services/"+url.PathEscape(uuid)+"/dns/"+url.PathEscape(hostname), params.values(), nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Traffic get the traffic analytics of a service.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/services/{uuid}/traffic (operationId: get-service-traffic-by-uuid)
+func (x *ServiceInstance) Traffic(ctx context.Context, uuid string, params *TrafficParams) (*models.ResourceTraffic, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	out := new(models.ResourceTraffic)
+	if err := x.client.Do(ctx, "GET", "services/"+url.PathEscape(uuid)+"/traffic", params.values(), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -926,7 +1053,7 @@ func (x *ServiceInstance) UpdateScheduledTask(ctx context.Context, uuid string, 
 // ListScheduledTaskExecutions list all executions for a scheduled task on a service.
 //
 // GET /api/v1/services/{uuid}/scheduled-tasks/{task_uuid}/executions (operationId: list-scheduled-task-executions-by-service-uuid)
-func (x *ServiceInstance) ListScheduledTaskExecutions(ctx context.Context, uuid string, taskUUID string) ([]models.ScheduledTaskExecution, error) {
+func (x *ServiceInstance) ListScheduledTaskExecutions(ctx context.Context, uuid string, taskUUID string, params *ListScheduledTaskExecutionsParams) ([]models.ScheduledTaskExecution, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
@@ -934,7 +1061,7 @@ func (x *ServiceInstance) ListScheduledTaskExecutions(ctx context.Context, uuid 
 		return nil, errors.New("coolify: task_uuid is required")
 	}
 	var out []models.ScheduledTaskExecution
-	if err := x.client.Do(ctx, "GET", "services/"+url.PathEscape(uuid)+"/scheduled-tasks/"+url.PathEscape(taskUUID)+"/executions", nil, nil, &out); err != nil {
+	if err := x.client.Do(ctx, "GET", "services/"+url.PathEscape(uuid)+"/scheduled-tasks/"+url.PathEscape(taskUUID)+"/executions", params.values(), nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1247,9 +1374,9 @@ func (x *ServiceInstance) StopDatabase(ctx context.Context, uuid string, databas
 // List list all services.
 //
 // GET /api/v1/services (operationId: list-services)
-func (x *ServiceInstance) List(ctx context.Context) ([]models.Service, error) {
+func (x *ServiceInstance) List(ctx context.Context, params *ListParams) ([]models.Service, error) {
 	var out []models.Service
-	if err := x.client.Do(ctx, "GET", "services", nil, nil, &out); err != nil {
+	if err := x.client.Do(ctx, "GET", "services", params.values(), nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1489,6 +1616,22 @@ func (x *ServiceInstance) Restart(ctx context.Context, uuid string, params *Rest
 	return out, nil
 }
 
+// GetActivity get the status and output of a start or restart activity of a service.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/services/{uuid}/activities/{activity_id} (operationId: get-service-activity-by-id)
+func (x *ServiceInstance) GetActivity(ctx context.Context, uuid string, activityID int) (*GetActivityResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	out := new(GetActivityResponse)
+	if err := x.client.Do(ctx, "GET", "services/"+url.PathEscape(uuid)+"/activities/"+strconv.Itoa(activityID), nil, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ListStorages list all persistent storages and file storages by service UUID.
 //
 // GET /api/v1/services/{uuid}/storages (operationId: list-storages-by-service-uuid)
@@ -1613,6 +1756,25 @@ func (x *ServiceInstance) Clone(ctx context.Context, uuid string, body *CloneReq
 		in = body
 	}
 	return x.client.Do(ctx, "POST", "services/"+url.PathEscape(uuid)+"/clone", nil, in, nil)
+}
+
+// GetStorageBackupSchedule get the backup schedule of a service storage.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/services/{uuid}/storages/{storage_uuid}/backups (operationId: get-service-storage-backup-schedule)
+func (x *ServiceInstance) GetStorageBackupSchedule(ctx context.Context, uuid string, storageUUID string) (*models.VolumeBackupScheduleResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	if storageUUID == "" {
+		return nil, errors.New("coolify: storage_uuid is required")
+	}
+	out := new(models.VolumeBackupScheduleResponse)
+	if err := x.client.Do(ctx, "GET", "services/"+url.PathEscape(uuid)+"/storages/"+url.PathEscape(storageUUID)+"/backups", nil, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // SetStorageBackupSchedule create or replace the backup schedule for a service persistent volume or directory storage. A schedule with stop_during_backup needs a token with the deploy permission.

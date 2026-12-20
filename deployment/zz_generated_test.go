@@ -103,7 +103,7 @@ func TestGeneratedDeploymentDeploy(t *testing.T) {
 			t.Errorf("query tag = %q, want %q", got, "v")
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"deployments\": [{\"message\": \"x\", \"resource_uuid\": \"x\", \"deployment_uuid\": \"x\"}]}")
+		_, _ = io.WriteString(w, "{\"deployments\": [{\"message\": \"x\", \"resource_uuid\": \"x\", \"deployment_uuid\": \"x\", \"activity_id\": 1}]}")
 	}))
 	defer srv.Close()
 
@@ -124,8 +124,8 @@ func TestGeneratedDeploymentListByApplication(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/deployments/applications/p-uuid" {
 			t.Errorf("got %s %s, want GET /api/v1/deployments/applications/p-uuid", r.Method, r.URL.Path)
 		}
-		if got := r.URL.Query().Get("skip"); got != "3" {
-			t.Errorf("query skip = %q, want %q", got, "3")
+		if got := r.URL.Query().Get("page"); got != "3" {
+			t.Errorf("query page = %q, want %q", got, "3")
 		}
 		w.WriteHeader(200)
 		_, _ = io.WriteString(w, "{\"count\": 1, \"deployments\": [{\"id\": 1, \"application_id\": \"x\", \"deployment_uuid\": \"x\", \"pull_request_id\": 1, \"docker_registry_image_tag\": \"x\", \"configuration_hash\": \"x\", \"configuration_snapshot\": {}, \"configuration_diff\": {}, \"force_rebuild\": true, \"commit\": \"x\", \"status\": \"x\", \"is_webhook\": true, \"is_api\": true, \"is_mcp\": true, \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\", \"logs\": \"x\", \"current_process_id\": \"x\", \"restart_only\": true, \"git_type\": \"x\", \"server_id\": 1, \"application_name\": \"x\", \"server_name\": \"x\", \"deployment_url\": \"x\", \"destination_id\": \"x\", \"only_this_server\": true, \"parent_deployment_uuid\": \"x\", \"rollback\": true, \"commit_message\": \"x\"}]}")
@@ -133,14 +133,14 @@ func TestGeneratedDeploymentListByApplication(t *testing.T) {
 	defer srv.Close()
 
 	x := &DeploymentInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.ListByApplication(context.Background(), "p-uuid", &ListByApplicationParams{Skip: ptr(3)})
+	_, err := x.ListByApplication(context.Background(), "p-uuid", &ListByApplicationParams{Page: ptr(3)})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.ListByApplication(context.Background(), "", &ListByApplicationParams{Skip: ptr(3)}); err == nil {
+	if _, err := x.ListByApplication(context.Background(), "", &ListByApplicationParams{Page: ptr(3)}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

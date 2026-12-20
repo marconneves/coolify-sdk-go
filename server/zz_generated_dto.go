@@ -60,25 +60,34 @@ type Settings struct {
 	ForceDockerCleanup     bool   `json:"force_docker_cleanup"`
 	GenerateExactLabels    bool   `json:"generate_exact_labels"`
 	// Deprecated: use server_role instead. true when server_role is build.
-	IsBuildServer                  bool      `json:"is_build_server"`
-	IsCloudflareTunnel             bool      `json:"is_cloudflare_tunnel"`
-	IsJumpServer                   bool      `json:"is_jump_server"`
-	IsLogdrainAxiomEnabled         bool      `json:"is_logdrain_axiom_enabled"`
-	IsLogdrainCustomEnabled        bool      `json:"is_logdrain_custom_enabled"`
-	IsLogdrainHighlightEnabled     bool      `json:"is_logdrain_highlight_enabled"`
-	IsLogdrainNewRelicEnabled      bool      `json:"is_logdrain_newrelic_enabled"`
-	IsMetricsEnabled               bool      `json:"is_metrics_enabled"`
-	IsReachable                    bool      `json:"is_reachable"`
-	IsServerAPIEnabled             bool      `json:"is_server_api_enabled"`
-	IsSwarmManager                 bool      `json:"is_swarm_manager"`
-	IsSwarmWorker                  bool      `json:"is_swarm_worker"`
-	IsUsable                       bool      `json:"is_usable"`
-	LogdrainAxiomApiKey            *string   `json:"logdrain_axiom_api_key"`
-	LogdrainAxiomDatasetName       *string   `json:"logdrain_axiom_dataset_name"`
-	LogdrainCustomConfig           *string   `json:"logdrain_custom_config"`
-	LogdrainCustomConfigParser     *string   `json:"logdrain_custom_config_parser"`
-	LogdrainHighlightProjectId     *string   `json:"logdrain_highlight_project_id"`
-	LogdrainNewRelicBaseUri        *string   `json:"logdrain_newrelic_base_uri"`
+	IsBuildServer      bool `json:"is_build_server"`
+	IsCloudflareTunnel bool `json:"is_cloudflare_tunnel"`
+	IsJumpServer       bool `json:"is_jump_server"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	IsLogdrainAxiomEnabled bool `json:"is_logdrain_axiom_enabled"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	IsLogdrainCustomEnabled    bool `json:"is_logdrain_custom_enabled"`
+	IsLogdrainHighlightEnabled bool `json:"is_logdrain_highlight_enabled"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	IsLogdrainNewRelicEnabled bool `json:"is_logdrain_newrelic_enabled"`
+	IsMetricsEnabled          bool `json:"is_metrics_enabled"`
+	IsReachable               bool `json:"is_reachable"`
+	IsServerAPIEnabled        bool `json:"is_server_api_enabled"`
+	IsSwarmManager            bool `json:"is_swarm_manager"`
+	IsSwarmWorker             bool `json:"is_swarm_worker"`
+	IsUsable                  bool `json:"is_usable"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	LogdrainAxiomApiKey *string `json:"logdrain_axiom_api_key"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	LogdrainAxiomDatasetName *string `json:"logdrain_axiom_dataset_name"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	LogdrainCustomConfig *string `json:"logdrain_custom_config"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	LogdrainCustomConfigParser *string `json:"logdrain_custom_config_parser"`
+	LogdrainHighlightProjectId *string `json:"logdrain_highlight_project_id"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	LogdrainNewRelicBaseUri *string `json:"logdrain_newrelic_base_uri"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
 	LogdrainNewRelicLicenseKey     *string   `json:"logdrain_newrelic_license_key"`
 	MetricsHistoryDays             int       `json:"metrics_history_days"`
 	MetricsRefreshRateSeconds      int       `json:"metrics_refresh_rate_seconds"`
@@ -92,17 +101,19 @@ type Settings struct {
 	BackupCompressionCPUPercentage *int      `json:"backup_compression_cpu_percentage,omitempty"`
 	ForceServerCleanup             *bool     `json:"force_server_cleanup,omitempty"`
 	// One of: deployment, build, both.
-	ServerRole                  *string `json:"server_role,omitempty"`
-	IsLogdrainCloudwatchEnabled *bool   `json:"is_logdrain_cloudwatch_enabled,omitempty"`
-	IsTrafficAnalyticsEnabled   *bool   `json:"is_traffic_analytics_enabled,omitempty"`
-	TrafficTopn                 *int    `json:"traffic_topn,omitempty"`
-	TrafficSampleThreshold      *int    `json:"traffic_sample_threshold,omitempty"`
-	TrafficRetention1hDays      *int    `json:"traffic_retention_1h_days,omitempty"`
-	TrafficRetention1dDays      *int    `json:"traffic_retention_1d_days,omitempty"`
-	IsGeoipEnabled              *bool   `json:"is_geoip_enabled,omitempty"`
-	GeoipRefreshDays            *int    `json:"geoip_refresh_days,omitempty"`
+	ServerRole                *string `json:"server_role,omitempty"`
+	IsTrafficAnalyticsEnabled *bool   `json:"is_traffic_analytics_enabled,omitempty"`
+	TrafficTopn               *int    `json:"traffic_topn,omitempty"`
+	TrafficSampleThreshold    *int    `json:"traffic_sample_threshold,omitempty"`
+	TrafficRetention1hDays    *int    `json:"traffic_retention_1h_days,omitempty"`
+	TrafficRetention1dDays    *int    `json:"traffic_retention_1d_days,omitempty"`
+	IsGeoipEnabled            *bool   `json:"is_geoip_enabled,omitempty"`
+	GeoipRefreshDays          *int    `json:"geoip_refresh_days,omitempty"`
 	// One of: full, anonymized, off.
-	TrafficIPMode *string `json:"traffic_ip_mode,omitempty"`
+	TrafficIPMode           *string `json:"traffic_ip_mode,omitempty"`
+	LogArchiveMaxFileMb     *int    `json:"log_archive_max_file_mb,omitempty"`
+	LogArchiveMaxTotalMb    *int    `json:"log_archive_max_total_mb,omitempty"`
+	LogArchiveRetentionDays *int    `json:"log_archive_retention_days,omitempty"`
 	// Traefik certificate resolver for generated HTTPS routers. Null when the proxy uses its own certificates. Nullable.
 	TraefikCertificateResolver *string `json:"traefik_certificate_resolver,omitempty"`
 	// Public IPv4 address that DNS records of resources on this server point to. Null uses the server IP. Nullable.
@@ -125,11 +136,22 @@ type Settings struct {
 	// SHA256 fingerprints of the host key that did not match.
 	SSHHostKeyPendingFingerprints []string `json:"ssh_host_key_pending_fingerprints,omitempty"`
 	IsSentinelEnabled             *bool    `json:"is_sentinel_enabled,omitempty"`
-	IsTerminalEnabled             *bool    `json:"is_terminal_enabled,omitempty"`
-	// Base domain of the Axiom edge deployment, for example us-east-1.aws.edge.axiom.co or eu-central-1.aws.edge.axiom.co.
-	LogdrainAxiomDomain               *string `json:"logdrain_axiom_domain,omitempty"`
-	LogdrainCloudwatchRegion          *string `json:"logdrain_cloudwatch_region,omitempty"`
-	LogdrainCloudwatchGroup           *string `json:"logdrain_cloudwatch_group,omitempty"`
+	// Coolify reads Sentinel reports over SSH instead of Sentinel pushing them.
+	IsSentinelPullEnabled *bool `json:"is_sentinel_pull_enabled,omitempty"`
+	IsTerminalEnabled     *bool `json:"is_terminal_enabled,omitempty"`
+	// Sentinel keeps the logs of containers after they are removed.
+	IsContainerLogArchiveEnabled *bool `json:"is_container_log_archive_enabled,omitempty"`
+	// The active log drain, or null when no log drain is enabled. One of: newrelic, axiom, cloudwatch, custom. Nullable.
+	LogdrainType *string `json:"logdrain_type,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	IsLogdrainCloudwatchEnabled *bool `json:"is_logdrain_cloudwatch_enabled,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainAxiomDomain *string `json:"logdrain_axiom_domain,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainCloudwatchRegion *string `json:"logdrain_cloudwatch_region,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainCloudwatchGroup *string `json:"logdrain_cloudwatch_group,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
 	LogdrainCloudwatchStreamPrefix    *string `json:"logdrain_cloudwatch_stream_prefix,omitempty"`
 	SentinelMetricsHistoryDays        *int    `json:"sentinel_metrics_history_days,omitempty"`
 	SentinelMetricsRefreshRateSeconds *int    `json:"sentinel_metrics_refresh_rate_seconds,omitempty"`

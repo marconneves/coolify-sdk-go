@@ -23,20 +23,23 @@ func TestGeneratedApplicationListPreviews(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/applications/p-uuid/previews" {
 			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/previews", r.Method, r.URL.Path)
 		}
+		if got := r.URL.Query().Get("page"); got != "3" {
+			t.Errorf("query page = %q, want %q", got, "3")
+		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "[{\"uuid\": \"x\", \"pull_request_id\": 1, \"pull_request_html_url\": \"x\", \"git_type\": \"x\", \"status\": \"x\", \"domains\": \"x\", \"docker_compose_domains\": [{\"name\": \"x\", \"domain\": \"x\", \"redirect\": \"x\"}], \"domain_port_overrides\": {}, \"docker_registry_image_tag\": \"x\", \"last_online_at\": \"2026-01-02T03:04:05.000000Z\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
+		_, _ = io.WriteString(w, "[{\"uuid\": \"x\", \"pull_request_id\": 1, \"pull_request_html_url\": \"x\", \"git_type\": \"x\", \"status\": \"x\", \"domains\": \"x\", \"docker_compose_domains\": [{\"name\": \"x\", \"domain\": \"x\", \"redirect\": \"x\"}], \"domain_port_overrides\": {}, \"docker_registry_image_tag\": \"x\", \"last_online_at\": \"2026-01-02T03:04:05.000000Z\", \"is_fork_pull_request\": true, \"approval_status\": \"waiting_for_approval\", \"pending_approval_commit\": \"x\", \"approved_commit\": \"x\", \"approved_at\": \"2026-01-02T03:04:05.000000Z\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
 	}))
 	defer srv.Close()
 
 	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.ListPreviews(context.Background(), "p-uuid")
+	_, err := x.ListPreviews(context.Background(), "p-uuid", &ListPreviewsParams{Page: ptr(3)})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.ListPreviews(context.Background(), ""); err == nil {
+	if _, err := x.ListPreviews(context.Background(), "", &ListPreviewsParams{Page: ptr(3)}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -58,7 +61,7 @@ func TestGeneratedApplicationCreatePreview(t *testing.T) {
 			t.Errorf("body is not JSON: %s", b)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"message\": \"x\", \"deployment_uuid\": \"x\", \"preview\": {\"uuid\": \"x\", \"pull_request_id\": 1, \"pull_request_html_url\": \"x\", \"git_type\": \"x\", \"status\": \"x\", \"domains\": \"x\", \"docker_compose_domains\": [{\"name\": \"x\", \"domain\": \"x\", \"redirect\": \"x\"}], \"domain_port_overrides\": {}, \"docker_registry_image_tag\": \"x\", \"last_online_at\": \"2026-01-02T03:04:05.000000Z\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}}")
+		_, _ = io.WriteString(w, "{\"message\": \"x\", \"deployment_uuid\": \"x\", \"preview\": {\"uuid\": \"x\", \"pull_request_id\": 1, \"pull_request_html_url\": \"x\", \"git_type\": \"x\", \"status\": \"x\", \"domains\": \"x\", \"docker_compose_domains\": [{\"name\": \"x\", \"domain\": \"x\", \"redirect\": \"x\"}], \"domain_port_overrides\": {}, \"docker_registry_image_tag\": \"x\", \"last_online_at\": \"2026-01-02T03:04:05.000000Z\", \"is_fork_pull_request\": true, \"approval_status\": \"waiting_for_approval\", \"pending_approval_commit\": \"x\", \"approved_commit\": \"x\", \"approved_at\": \"2026-01-02T03:04:05.000000Z\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}}")
 	}))
 	defer srv.Close()
 
@@ -86,7 +89,7 @@ func TestGeneratedApplicationGetPreview(t *testing.T) {
 			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/previews/7", r.Method, r.URL.Path)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"pull_request_id\": 1, \"pull_request_html_url\": \"x\", \"git_type\": \"x\", \"status\": \"x\", \"domains\": \"x\", \"docker_compose_domains\": [{\"name\": \"x\", \"domain\": \"x\", \"redirect\": \"x\"}], \"domain_port_overrides\": {}, \"docker_registry_image_tag\": \"x\", \"last_online_at\": \"2026-01-02T03:04:05.000000Z\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}")
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"pull_request_id\": 1, \"pull_request_html_url\": \"x\", \"git_type\": \"x\", \"status\": \"x\", \"domains\": \"x\", \"docker_compose_domains\": [{\"name\": \"x\", \"domain\": \"x\", \"redirect\": \"x\"}], \"domain_port_overrides\": {}, \"docker_registry_image_tag\": \"x\", \"last_online_at\": \"2026-01-02T03:04:05.000000Z\", \"is_fork_pull_request\": true, \"approval_status\": \"waiting_for_approval\", \"pending_approval_commit\": \"x\", \"approved_commit\": \"x\", \"approved_at\": \"2026-01-02T03:04:05.000000Z\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}")
 	}))
 	defer srv.Close()
 
@@ -160,6 +163,40 @@ func TestGeneratedApplicationUpdatePreviewDomains(t *testing.T) {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
 	if err := x.UpdatePreviewDomains(context.Background(), "", 7, &UpdatePreviewDomainsRequest{}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedApplicationApprovePreview(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/applications/p-uuid/previews/7/approve" {
+			t.Errorf("got %s %s, want POST /api/v1/applications/p-uuid/previews/7/approve", r.Method, r.URL.Path)
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"message\": \"x\", \"deployment_uuid\": \"x\"}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.ApprovePreview(context.Background(), "p-uuid", 7, &ApprovePreviewRequest{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.ApprovePreview(context.Background(), "", 7, &ApprovePreviewRequest{}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -307,6 +344,40 @@ func TestGeneratedApplicationCreateDockerfile(t *testing.T) {
 	}
 }
 
+func TestGeneratedApplicationExec(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/applications/p-uuid/exec" {
+			t.Errorf("got %s %s, want POST /api/v1/applications/p-uuid/exec", r.Method, r.URL.Path)
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"exit_code\": 1, \"stdout\": \"x\", \"stderr\": \"x\"}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.Exec(context.Background(), "p-uuid", &ExecRequest{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.Exec(context.Background(), "", &ExecRequest{}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
 func TestGeneratedApplicationLogs(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -314,8 +385,8 @@ func TestGeneratedApplicationLogs(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/applications/p-uuid/logs" {
 			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/logs", r.Method, r.URL.Path)
 		}
-		if got := r.URL.Query().Get("since"); got != "v" {
-			t.Errorf("query since = %q, want %q", got, "v")
+		if got := r.URL.Query().Get("lines"); got != "v" {
+			t.Errorf("query lines = %q, want %q", got, "v")
 		}
 		w.WriteHeader(200)
 		_, _ = io.WriteString(w, "{\"logs\": \"x\"}")
@@ -323,14 +394,14 @@ func TestGeneratedApplicationLogs(t *testing.T) {
 	defer srv.Close()
 
 	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.Logs(context.Background(), "p-uuid", &LogsParams{Since: ptr("v")})
+	_, err := x.Logs(context.Background(), "p-uuid", &LogsParams{Lines: ptr("v")})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.Logs(context.Background(), "", &LogsParams{Since: ptr("v")}); err == nil {
+	if _, err := x.Logs(context.Background(), "", &LogsParams{Lines: ptr("v")}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -345,8 +416,8 @@ func TestGeneratedApplicationPreviewLogs(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/applications/p-uuid/previews/7/logs" {
 			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/previews/7/logs", r.Method, r.URL.Path)
 		}
-		if got := r.URL.Query().Get("since"); got != "v" {
-			t.Errorf("query since = %q, want %q", got, "v")
+		if got := r.URL.Query().Get("lines"); got != "v" {
+			t.Errorf("query lines = %q, want %q", got, "v")
 		}
 		w.WriteHeader(200)
 		_, _ = io.WriteString(w, "{\"logs\": \"x\"}")
@@ -354,14 +425,14 @@ func TestGeneratedApplicationPreviewLogs(t *testing.T) {
 	defer srv.Close()
 
 	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.PreviewLogs(context.Background(), "p-uuid", 7, &PreviewLogsParams{Since: ptr("v")})
+	_, err := x.PreviewLogs(context.Background(), "p-uuid", 7, &PreviewLogsParams{Lines: ptr("v")})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.PreviewLogs(context.Background(), "", 7, &PreviewLogsParams{Since: ptr("v")}); err == nil {
+	if _, err := x.PreviewLogs(context.Background(), "", 7, &PreviewLogsParams{Lines: ptr("v")}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -833,6 +904,37 @@ func TestGeneratedApplicationRemoveDestination(t *testing.T) {
 	}
 }
 
+func TestGeneratedApplicationDeployDestination(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/applications/p-uuid/destinations/p-destination-uuid/deploy" {
+			t.Errorf("got %s %s, want POST /api/v1/applications/p-uuid/destinations/p-destination-uuid/deploy", r.Method, r.URL.Path)
+		}
+		if got := r.URL.Query().Get("force"); got != "true" {
+			t.Errorf("query force = %q, want %q", got, "true")
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"message\": \"Deployment request queued.\", \"deployment_uuid\": \"doogksw\"}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.DeployDestination(context.Background(), "p-uuid", "p-destination-uuid", &DeployDestinationParams{Force: ptr(true)})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.DeployDestination(context.Background(), "", "p-destination-uuid", &DeployDestinationParams{Force: ptr(true)}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
 func TestGeneratedApplicationGetDNS(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -953,6 +1055,96 @@ func TestGeneratedApplicationReleaseDNSRecord(t *testing.T) {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
 	if _, err := x.ReleaseDNSRecord(context.Background(), "", "p-hostname", &ReleaseDNSRecordParams{DeleteRecord: ptr(true)}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedApplicationExportConfig(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/applications/p-uuid/config/export" {
+			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/config/export", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.ExportConfig(context.Background(), "p-uuid")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.ExportConfig(context.Background(), ""); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedApplicationMetrics(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/applications/p-uuid/metrics" {
+			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/metrics", r.Method, r.URL.Path)
+		}
+		if got := r.URL.Query().Get("minutes"); got != "3" {
+			t.Errorf("query minutes = %q, want %q", got, "3")
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"cpu\": [[1.5]], \"memory\": [[1.5]]}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.Metrics(context.Background(), "p-uuid", &MetricsParams{Minutes: ptr(3)})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.Metrics(context.Background(), "", &MetricsParams{Minutes: ptr(3)}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedApplicationTraffic(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/applications/p-uuid/traffic" {
+			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/traffic", r.Method, r.URL.Path)
+		}
+		if got := r.URL.Query().Get("range"); got != "v" {
+			t.Errorf("query range = %q, want %q", got, "v")
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"enabled\": true, \"range\": \"24h\", \"overview\": {\"requests\": 1, \"unique_visitors\": 1, \"bytes_in\": 1, \"bytes_out\": 1, \"error_rate\": 1.5, \"latency\": {\"p50\": 1.5, \"p95\": 1.5, \"p99\": 1.5}, \"status\": {\"s2xx\": 1, \"s3xx\": 1, \"s4xx\": 1, \"s5xx\": 1}}, \"latency_approximate\": true, \"uniques_approximate\": true, \"series\": [{\"bucket\": 1, \"s2xx\": 1, \"s3xx\": 1, \"s4xx\": 1, \"s5xx\": 1, \"requests\": 1, \"bytes_in\": 1, \"bytes_out\": 1, \"unique_visitors\": 1, \"p95\": 1.5}], \"top_paths\": [{\"path\": \"x\", \"domain\": \"x\", \"requests\": 1, \"bytes_out\": 1, \"s4xx\": 1, \"s5xx\": 1, \"p95\": 1.5}], \"breakdowns\": {\"key\": [{\"value\": \"x\", \"requests\": 1, \"bytes_out\": 1, \"lat\": 1.5, \"lon\": 1.5}]}, \"attribution\": \"x\"}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.Traffic(context.Background(), "p-uuid", &TrafficParams{Range: ptr("v")})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.Traffic(context.Background(), "", &TrafficParams{Range: ptr("v")}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -1091,20 +1283,23 @@ func TestGeneratedApplicationListScheduledTaskExecutions(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/applications/p-uuid/scheduled-tasks/p-task-uuid/executions" {
 			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/scheduled-tasks/p-task-uuid/executions", r.Method, r.URL.Path)
 		}
+		if got := r.URL.Query().Get("page"); got != "3" {
+			t.Errorf("query page = %q, want %q", got, "3")
+		}
 		w.WriteHeader(200)
 		_, _ = io.WriteString(w, "[{\"uuid\": \"x\", \"status\": \"success\", \"message\": \"x\", \"retry_count\": 1, \"duration\": 1.5, \"started_at\": \"2026-01-02T03:04:05.000000Z\", \"finished_at\": \"2026-01-02T03:04:05.000000Z\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
 	}))
 	defer srv.Close()
 
 	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.ListScheduledTaskExecutions(context.Background(), "p-uuid", "p-task-uuid")
+	_, err := x.ListScheduledTaskExecutions(context.Background(), "p-uuid", "p-task-uuid", &ListScheduledTaskExecutionsParams{Page: ptr(3)})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.ListScheduledTaskExecutions(context.Background(), "", "p-task-uuid"); err == nil {
+	if _, err := x.ListScheduledTaskExecutions(context.Background(), "", "p-task-uuid", &ListScheduledTaskExecutionsParams{Page: ptr(3)}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -1165,6 +1360,124 @@ func TestGeneratedApplicationConfigureSecretManager(t *testing.T) {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
 	if err := x.ConfigureSecretManager(context.Background(), "", &ConfigureSecretManagerRequest{}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedApplicationPrepareStaticSiteArchiveS3Upload(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/applications/archive/uploads/s3" {
+			t.Errorf("got %s %s, want POST /api/v1/applications/archive/uploads/s3", r.Method, r.URL.Path)
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"upload_id\": \"x\", \"url\": \"x\", \"headers\": {\"key\": \"x\"}, \"expires_at\": \"2026-01-02T03:04:05.000000Z\"}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.PrepareStaticSiteArchiveS3Upload(context.Background(), &PrepareStaticSiteArchiveS3UploadRequest{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+}
+
+func TestGeneratedApplicationCreateStaticSiteArchive(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/applications/archive" {
+			t.Errorf("got %s %s, want POST /api/v1/applications/archive", r.Method, r.URL.Path)
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"domains\": \"x\", \"link\": \"x\", \"deployment_uuid\": \"x\", \"message\": \"x\"}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.CreateStaticSiteArchive(context.Background(), &CreateStaticSiteArchiveRequest{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+}
+
+func TestGeneratedApplicationDeployStaticSiteArchive(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/applications/p-uuid/archive" {
+			t.Errorf("got %s %s, want POST /api/v1/applications/p-uuid/archive", r.Method, r.URL.Path)
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
+		w.WriteHeader(201)
+		_, _ = io.WriteString(w, "{\"deployment_uuid\": \"x\", \"sha\": \"x\", \"domains\": \"x\", \"link\": \"x\"}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.DeployStaticSiteArchive(context.Background(), "p-uuid", &DeployStaticSiteArchiveRequest{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.DeployStaticSiteArchive(context.Background(), "", &DeployStaticSiteArchiveRequest{}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedApplicationGetStorageBackupSchedule(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/applications/p-uuid/storages/p-storage-uuid/backups" {
+			t.Errorf("got %s %s, want GET /api/v1/applications/p-uuid/storages/p-storage-uuid/backups", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"message\": \"x\", \"storage_uuid\": \"x\", \"storage_type\": \"persistent\", \"frequency\": \"x\", \"enabled\": true, \"save_s3\": true, \"disable_local_backup\": true, \"stop_during_backup\": true, \"s3_storage_uuid\": \"x\", \"s3_storage_uuids\": [\"x\"], \"retention_amount_locally\": 1, \"retention_days_locally\": 1, \"retention_max_storage_locally\": 1.5, \"retention_amount_s3\": 1, \"retention_days_s3\": 1, \"retention_max_storage_s3\": 1.5, \"timeout\": 1, \"missing_backup_notification_days\": 1}")
+	}))
+	defer srv.Close()
+
+	x := &ApplicationInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.GetStorageBackupSchedule(context.Background(), "p-uuid", "p-storage-uuid")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.GetStorageBackupSchedule(context.Background(), "", "p-storage-uuid"); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

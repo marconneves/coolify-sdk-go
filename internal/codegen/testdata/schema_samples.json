@@ -6,6 +6,7 @@
   "compose_parsing_version": "x",
   "config_hash": "x",
   "created_at": "2026-01-02T03:04:05.000000Z",
+  "custom_docker_build_options": "x",
   "custom_docker_run_options": "x",
   "custom_healthcheck_found": true,
   "custom_labels": "x",
@@ -56,7 +57,10 @@
   "http_basic_auth_username": "x",
   "id": 1,
   "install_command": "x",
+  "ip_allowlist": "x",
+  "is_archive_source": true,
   "is_http_basic_auth_enabled": true,
+  "is_sticky_session_enabled": true,
   "limits_cpu_shares": 1,
   "limits_cpus": "x",
   "limits_cpuset": "x",
@@ -64,6 +68,7 @@
   "limits_memory_reservation": "x",
   "limits_memory_swap": "x",
   "limits_memory_swappiness": 1,
+  "load_balancer_strategy": "round_robin",
   "manual_webhook_secret_bitbucket": "x",
   "manual_webhook_secret_gitea": "x",
   "manual_webhook_secret_github": "x",
@@ -83,6 +88,7 @@
   "private_key_id": 1,
   "publish_directory": "x",
   "redirect": "www",
+  "replicas": 1,
   "repository_project_id": 1,
   "settings": {
    "connect_to_docker_network": true,
@@ -114,6 +120,7 @@
    "is_include_timestamps": true,
    "is_log_drain_enabled": true,
    "is_permanent_redirect_enabled": true,
+   "is_pr_deployments_public_approval_required": true,
    "is_pr_deployments_public_enabled": true,
    "is_preserve_repository_enabled": true,
    "is_preview_deployments_enabled": true,
@@ -126,12 +133,15 @@
    "rolling_update_drain_seconds": 1,
    "stop_grace_period": 1,
    "traefik_certificate_resolver": "x",
-   "use_build_secrets": true
+   "use_build_secrets": true,
+   "use_production_values_in_previews": true
   },
   "source_id": 1,
   "start_command": "x",
   "static_image": "x",
   "status": "x",
+  "sticky_session_cookie_name": "x",
+  "sticky_session_max_age": 1,
   "swarm_placement_constraints": "x",
   "swarm_replicas": 1,
   "updated_at": "2026-01-02T03:04:05.000000Z",
@@ -170,6 +180,9 @@
   "updated_at": "2026-01-02T03:04:05.000000Z"
  },
  "ApplicationPreview": {
+  "approval_status": "waiting_for_approval",
+  "approved_at": "2026-01-02T03:04:05.000000Z",
+  "approved_commit": "x",
   "created_at": "2026-01-02T03:04:05.000000Z",
   "docker_compose_domains": [
    {
@@ -182,7 +195,9 @@
   "domain_port_overrides": {},
   "domains": "x",
   "git_type": "x",
+  "is_fork_pull_request": true,
   "last_online_at": "2026-01-02T03:04:05.000000Z",
+  "pending_approval_commit": "x",
   "pull_request_html_url": "x",
   "pull_request_id": 1,
   "status": "x",
@@ -193,6 +208,9 @@
   "deployment_uuid": "x",
   "message": "x",
   "preview": {
+   "approval_status": "waiting_for_approval",
+   "approved_at": "2026-01-02T03:04:05.000000Z",
+   "approved_commit": "x",
    "created_at": "2026-01-02T03:04:05.000000Z",
    "docker_compose_domains": [
     {
@@ -205,7 +223,9 @@
    "domain_port_overrides": {},
    "domains": "x",
    "git_type": "x",
+   "is_fork_pull_request": true,
    "last_online_at": "2026-01-02T03:04:05.000000Z",
+   "pending_approval_commit": "x",
    "pull_request_html_url": "x",
    "pull_request_id": 1,
    "status": "x",
@@ -243,6 +263,7 @@
   "is_include_timestamps": true,
   "is_log_drain_enabled": true,
   "is_permanent_redirect_enabled": true,
+  "is_pr_deployments_public_approval_required": true,
   "is_pr_deployments_public_enabled": true,
   "is_preserve_repository_enabled": true,
   "is_preview_deployments_enabled": true,
@@ -255,7 +276,20 @@
   "rolling_update_drain_seconds": 1,
   "stop_grace_period": 1,
   "traefik_certificate_resolver": "x",
-  "use_build_secrets": true
+  "use_build_secrets": true,
+  "use_production_values_in_previews": true
+ },
+ "ContainerMetrics": {
+  "cpu": [
+   [
+    1.5
+   ]
+  ],
+  "memory": [
+   [
+    1.5
+   ]
+  ]
  },
  "CreateDnsRecordRequest": {
   "address": "x",
@@ -270,6 +304,7 @@
   "clickhouse_admin_user": "x",
   "clickhouse_db": "x",
   "config_hash": "x",
+  "config_key": "x",
   "created_at": "2026-01-02T03:04:05.000000Z",
   "custom_docker_run_options": "x",
   "database_type": "standalone-postgresql",
@@ -310,6 +345,7 @@
      "id": 1,
      "is_build_server": true,
      "is_cloudflare_tunnel": true,
+     "is_container_log_archive_enabled": true,
      "is_geoip_enabled": true,
      "is_jump_server": true,
      "is_logdrain_axiom_enabled": true,
@@ -319,6 +355,7 @@
      "is_metrics_enabled": true,
      "is_reachable": true,
      "is_sentinel_enabled": true,
+     "is_sentinel_pull_enabled": true,
      "is_ssh_host_key_check_disabled": true,
      "is_ssh_host_key_check_enforced": true,
      "is_swarm_manager": true,
@@ -326,6 +363,9 @@
      "is_terminal_enabled": true,
      "is_traffic_analytics_enabled": true,
      "is_usable": true,
+     "log_archive_max_file_mb": 1,
+     "log_archive_max_total_mb": 1,
+     "log_archive_retention_days": 1,
      "logdrain_axiom_api_key": "x",
      "logdrain_axiom_dataset_name": "x",
      "logdrain_axiom_domain": "x",
@@ -336,6 +376,7 @@
      "logdrain_custom_config_parser": "x",
      "logdrain_newrelic_base_uri": "x",
      "logdrain_newrelic_license_key": "x",
+     "logdrain_type": "newrelic",
      "public_ipv4": "x",
      "public_ipv6": "x",
      "sentinel_metrics_history_days": 1,
@@ -390,6 +431,11 @@
   "health_check_timeout": 1,
   "image": "x",
   "include_coolify_default_variables": true,
+  "influxdb_admin_password": "x",
+  "influxdb_admin_token": "x",
+  "influxdb_admin_user": "x",
+  "influxdb_bucket": "x",
+  "influxdb_org": "x",
   "init_scripts": [
    {
     "content": "x",
@@ -503,6 +549,9 @@
  },
  "EnvironmentVariable": {
   "comment": "x",
+  "compose_services": [
+   "x"
+  ],
   "created_at": "2026-01-02T03:04:05.000000Z",
   "id": 1,
   "is_buildtime": true,
@@ -543,6 +592,11 @@
   "type": "A",
   "uuid": "x"
  },
+ "MetricSeries": [
+  [
+   1.5
+  ]
+ ],
  "PrivateKey": {
   "created_at": "2026-01-02T03:04:05.000000Z",
   "description": "x",
@@ -601,6 +655,67 @@
   "public_addresses": [
    "x"
   ]
+ },
+ "ResourceTraffic": {
+  "attribution": "x",
+  "breakdowns": {
+   "key": [
+    {
+     "bytes_out": 1,
+     "lat": 1.5,
+     "lon": 1.5,
+     "requests": 1,
+     "value": "x"
+    }
+   ]
+  },
+  "enabled": true,
+  "latency_approximate": true,
+  "overview": {
+   "bytes_in": 1,
+   "bytes_out": 1,
+   "error_rate": 1.5,
+   "latency": {
+    "p50": 1.5,
+    "p95": 1.5,
+    "p99": 1.5
+   },
+   "requests": 1,
+   "status": {
+    "s2xx": 1,
+    "s3xx": 1,
+    "s4xx": 1,
+    "s5xx": 1
+   },
+   "unique_visitors": 1
+  },
+  "range": "24h",
+  "series": [
+   {
+    "bucket": 1,
+    "bytes_in": 1,
+    "bytes_out": 1,
+    "p95": 1.5,
+    "requests": 1,
+    "s2xx": 1,
+    "s3xx": 1,
+    "s4xx": 1,
+    "s5xx": 1,
+    "unique_visitors": 1
+   }
+  ],
+  "top_paths": [
+   {
+    "bytes_out": 1,
+    "domain": "x",
+    "p95": 1.5,
+    "path": "x",
+    "requests": 1,
+    "s4xx": 1,
+    "s5xx": 1
+   }
+  ],
+  "uniques_approximate": true
  },
  "ResourceVulnerabilities": {
   "findings": [
@@ -709,8 +824,17 @@
   ],
   "integration_token_uuid": "x",
   "linked": true,
+  "name": "x",
   "provider": "doppler",
-  "settings": {}
+  "settings": {},
+  "sources": [
+   {
+    "integration_token_uuid": "x",
+    "name": "x",
+    "provider": "x",
+    "settings": {}
+   }
+  ]
  },
  "SecurityStatus": {
   "action": "x",
@@ -767,6 +891,7 @@
    "id": 1,
    "is_build_server": true,
    "is_cloudflare_tunnel": true,
+   "is_container_log_archive_enabled": true,
    "is_geoip_enabled": true,
    "is_jump_server": true,
    "is_logdrain_axiom_enabled": true,
@@ -776,6 +901,7 @@
    "is_metrics_enabled": true,
    "is_reachable": true,
    "is_sentinel_enabled": true,
+   "is_sentinel_pull_enabled": true,
    "is_ssh_host_key_check_disabled": true,
    "is_ssh_host_key_check_enforced": true,
    "is_swarm_manager": true,
@@ -783,6 +909,9 @@
    "is_terminal_enabled": true,
    "is_traffic_analytics_enabled": true,
    "is_usable": true,
+   "log_archive_max_file_mb": 1,
+   "log_archive_max_total_mb": 1,
+   "log_archive_retention_days": 1,
    "logdrain_axiom_api_key": "x",
    "logdrain_axiom_dataset_name": "x",
    "logdrain_axiom_domain": "x",
@@ -793,6 +922,7 @@
    "logdrain_custom_config_parser": "x",
    "logdrain_newrelic_base_uri": "x",
    "logdrain_newrelic_license_key": "x",
+   "logdrain_type": "newrelic",
    "public_ipv4": "x",
    "public_ipv6": "x",
    "sentinel_metrics_history_days": 1,
@@ -847,6 +977,7 @@
   "id": 1,
   "is_build_server": true,
   "is_cloudflare_tunnel": true,
+  "is_container_log_archive_enabled": true,
   "is_geoip_enabled": true,
   "is_jump_server": true,
   "is_logdrain_axiom_enabled": true,
@@ -856,6 +987,7 @@
   "is_metrics_enabled": true,
   "is_reachable": true,
   "is_sentinel_enabled": true,
+  "is_sentinel_pull_enabled": true,
   "is_ssh_host_key_check_disabled": true,
   "is_ssh_host_key_check_enforced": true,
   "is_swarm_manager": true,
@@ -863,6 +995,9 @@
   "is_terminal_enabled": true,
   "is_traffic_analytics_enabled": true,
   "is_usable": true,
+  "log_archive_max_file_mb": 1,
+  "log_archive_max_total_mb": 1,
+  "log_archive_retention_days": 1,
   "logdrain_axiom_api_key": "x",
   "logdrain_axiom_dataset_name": "x",
   "logdrain_axiom_domain": "x",
@@ -873,6 +1008,7 @@
   "logdrain_custom_config_parser": "x",
   "logdrain_newrelic_base_uri": "x",
   "logdrain_newrelic_license_key": "x",
+  "logdrain_type": "newrelic",
   "public_ipv4": "x",
   "public_ipv6": "x",
   "sentinel_metrics_history_days": 1,

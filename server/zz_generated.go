@@ -68,6 +68,28 @@ type RunDockerCleanupResponse struct {
 	Message *string `json:"message,omitempty"`
 }
 
+// ListDockerCleanupExecutionsParams holds the optional query parameters of ListDockerCleanupExecutions.
+type ListDockerCleanupExecutionsParams struct {
+	// Page number.
+	Page *int
+	// Items per page.
+	PerPage *int
+}
+
+func (p *ListDockerCleanupExecutionsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Page != nil {
+		q.Set("page", fmt.Sprint(*p.Page))
+	}
+	if p.PerPage != nil {
+		q.Set("per_page", fmt.Sprint(*p.PerPage))
+	}
+	return q
+}
+
 // ListDockerCleanupExecutionsItem is part of the Coolify API.
 type ListDockerCleanupExecutionsItem struct {
 	UUID   *string `json:"uuid,omitempty"`
@@ -142,6 +164,8 @@ type GetImageScanningResponse struct {
 	ImageScanGrypeTimeout *int `json:"image_scan_grype_timeout,omitempty"`
 	// CPU limit of each scanner step. One of: 0.5, 1, 2, 4.
 	ImageScanCPUs *float64 `json:"image_scan_cpus,omitempty"`
+	// Days between two rescans of the running images and the host packages. 0: no rescans, only scans at deployments and on request. One of: 1, 3, 7, 14, 30, 0.
+	ImageRescanDays *int `json:"image_rescan_days,omitempty"`
 	// State of the scanner on the server. Null when unknown. One of: pulling, updating_database, ready, failed. Nullable.
 	ScannerState *string `json:"scanner_state,omitempty"`
 	// The step that failed when scanner_state is failed. Nullable.
@@ -163,6 +187,8 @@ type UpdateImageScanningRequest struct {
 	ImageScanGrypeTimeout *int `json:"image_scan_grype_timeout,omitempty"`
 	// CPU limit of each scanner step. A value above the CPU count of the server is refused. One of: 0.5, 1, 2, 4.
 	ImageScanCPUs *float64 `json:"image_scan_cpus,omitempty"`
+	// Days between two rescans of the running images and the host packages. 0: no rescans, only scans at deployments and on request. One of: 1, 3, 7, 14, 30, 0.
+	ImageRescanDays *int `json:"image_rescan_days,omitempty"`
 }
 
 // GetLogDrainsResponse is part of the Coolify API.
@@ -215,6 +241,65 @@ type UpdateLogDrainsRequest struct {
 	LogdrainCloudwatchStreamPrefix *string `json:"logdrain_cloudwatch_stream_prefix,omitempty"`
 }
 
+// MetricsParams holds the optional query parameters of Metrics.
+type MetricsParams struct {
+	// Number of minutes of metric history before now. Cannot be sent with from or to. Cannot exceed the Sentinel metrics retention period of the server.
+	Minutes *int
+	// Start of the metric history, as an ISO 8601 date. Cannot be older than the Sentinel metrics retention period of the server. The window length is rounded up to whole minutes, so the history can start up to a minute before from.
+	From *string
+	// End of the metric history, as an ISO 8601 date after from. Needs from. Defaults to now.
+	To *string
+	// Comma-separated metric types: cpu, memory, disk, network, load.
+	Types *string
+}
+
+func (p *MetricsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	if p.Minutes != nil {
+		q.Set("minutes", fmt.Sprint(*p.Minutes))
+	}
+	if p.From != nil {
+		q.Set("from", fmt.Sprint(*p.From))
+	}
+	if p.To != nil {
+		q.Set("to", fmt.Sprint(*p.To))
+	}
+	if p.Types != nil {
+		q.Set("types", fmt.Sprint(*p.Types))
+	}
+	return q
+}
+
+// MetricsResponse is part of the Coolify API.
+type MetricsResponse struct {
+	// CPU usage in percent.
+	CPU models.MetricSeries `json:"cpu,omitempty"`
+	// Memory usage in percent.
+	Memory models.MetricSeries `json:"memory,omitempty"`
+	// Disk usage in percent, keyed by mount path. Nullable.
+	Disk map[string]models.MetricSeries `json:"disk,omitempty"`
+	// Received and sent bytes per second. Nullable.
+	Network *MetricsResponseNetwork `json:"network,omitempty"`
+	// Load averages over 1, 5, and 15 minutes. Nullable.
+	Load *MetricsResponseLoad `json:"load,omitempty"`
+}
+
+// Received and sent bytes per second.
+type MetricsResponseNetwork struct {
+	Rx models.MetricSeries `json:"rx,omitempty"`
+	Tx models.MetricSeries `json:"tx,omitempty"`
+}
+
+// Load averages over 1, 5, and 15 minutes.
+type MetricsResponseLoad struct {
+	Load1  models.MetricSeries `json:"load1,omitempty"`
+	Load5  models.MetricSeries `json:"load5,omitempty"`
+	Load15 models.MetricSeries `json:"load15,omitempty"`
+}
+
 // GetProxyResponse is part of the Coolify API.
 type GetProxyResponse struct {
 	// Nullable.
@@ -224,6 +309,8 @@ type GetProxyResponse struct {
 	RedirectEnabled *bool   `json:"redirect_enabled,omitempty"`
 	// Nullable.
 	RedirectURL *string `json:"redirect_url,omitempty"`
+	// Saved status of the catch-all for hosts that no resource on the server uses. Traefik and Caddy use it only when redirect_enabled is true and redirect_url is empty. In that mode, the domains of resources on the server get 503 while the resource is down. One of: 404, 503.
+	UnknownHostStatus *int `json:"unknown_host_status,omitempty"`
 	// Nullable.
 	ProxyErrorPage      *string `json:"proxy_error_page,omitempty"`
 	GenerateExactLabels *bool   `json:"generate_exact_labels,omitempty"`
@@ -238,6 +325,8 @@ type UpdateProxyRequest struct {
 	RedirectEnabled *bool `json:"redirect_enabled,omitempty"`
 	// Public http(s) redirect URL, or null to clear. Nullable.
 	RedirectURL *string `json:"redirect_url,omitempty"`
+	// Status of the catch-all for hosts that no resource on the server uses. Traefik and Caddy use it only when redirect_enabled is true and redirect_url is empty. In that mode, the domains of resources on the server get 503 while the resource is down. One of: 404, 503.
+	UnknownHostStatus *int `json:"unknown_host_status,omitempty"`
 	// Custom HTML error page that the proxy shows for unknown hosts (when redirect_url is empty) and for resources in maintenance mode. Null restores the default page. Nullable.
 	ProxyErrorPage      *string `json:"proxy_error_page,omitempty"`
 	GenerateExactLabels *bool   `json:"generate_exact_labels,omitempty"`
@@ -256,6 +345,8 @@ type UpdateProxyResponse struct {
 	RedirectEnabled *bool   `json:"redirect_enabled,omitempty"`
 	// Nullable.
 	RedirectURL *string `json:"redirect_url,omitempty"`
+	// One of: 404, 503.
+	UnknownHostStatus *int `json:"unknown_host_status,omitempty"`
 	// Nullable.
 	ProxyErrorPage      *string `json:"proxy_error_page,omitempty"`
 	GenerateExactLabels *bool   `json:"generate_exact_labels,omitempty"`
@@ -281,6 +372,8 @@ type SaveProxyConfigurationResponse struct {
 	RedirectEnabled *bool   `json:"redirect_enabled,omitempty"`
 	// Nullable.
 	RedirectURL *string `json:"redirect_url,omitempty"`
+	// One of: 404, 503.
+	UnknownHostStatus *int `json:"unknown_host_status,omitempty"`
 	// Nullable.
 	ProxyErrorPage      *string `json:"proxy_error_page,omitempty"`
 	GenerateExactLabels *bool   `json:"generate_exact_labels,omitempty"`
@@ -306,6 +399,8 @@ type GetSentinelResponse struct {
 	SentinelPushIntervalSeconds       *int    `json:"sentinel_push_interval_seconds,omitempty"`
 	// Only present with read:sensitive.
 	SentinelCustomURL *string `json:"sentinel_custom_url,omitempty"`
+	// Coolify reads Sentinel reports over SSH instead of Sentinel pushing them to the Coolify URL.
+	IsSentinelPullEnabled *bool `json:"is_sentinel_pull_enabled,omitempty"`
 	// Nullable.
 	SentinelUpdatedAt      *string `json:"sentinel_updated_at,omitempty"`
 	TrafficTopn            *int    `json:"traffic_topn,omitempty"`
@@ -316,6 +411,11 @@ type GetSentinelResponse struct {
 	GeoipRefreshDays       *int    `json:"geoip_refresh_days,omitempty"`
 	// How Sentinel stores client IPs for the Top IPs breakdown. One of: full, anonymized, off.
 	TrafficIPMode *string `json:"traffic_ip_mode,omitempty"`
+	// Sentinel keeps the logs of Coolify-managed containers in files, so they stay readable after the container is removed.
+	IsContainerLogArchiveEnabled *bool `json:"is_container_log_archive_enabled,omitempty"`
+	LogArchiveMaxFileMb          *int  `json:"log_archive_max_file_mb,omitempty"`
+	LogArchiveMaxTotalMb         *int  `json:"log_archive_max_total_mb,omitempty"`
+	LogArchiveRetentionDays      *int  `json:"log_archive_retention_days,omitempty"`
 	// Only present with read:sensitive.
 	GeoipMaxmindLicenseKey *string `json:"geoip_maxmind_license_key,omitempty"`
 }
@@ -329,17 +429,27 @@ type UpdateSentinelRequest struct {
 	SentinelMetricsHistoryDays        *int    `json:"sentinel_metrics_history_days,omitempty"`
 	SentinelPushIntervalSeconds       *int    `json:"sentinel_push_interval_seconds,omitempty"`
 	// Nullable.
-	SentinelCustomURL      *string `json:"sentinel_custom_url,omitempty"`
-	TrafficTopn            *int    `json:"traffic_topn,omitempty"`
-	TrafficSampleThreshold *int    `json:"traffic_sample_threshold,omitempty"`
-	TrafficRetention1hDays *int    `json:"traffic_retention_1h_days,omitempty"`
-	TrafficRetention1dDays *int    `json:"traffic_retention_1d_days,omitempty"`
-	IsGeoipEnabled         *bool   `json:"is_geoip_enabled,omitempty"`
-	GeoipRefreshDays       *int    `json:"geoip_refresh_days,omitempty"`
+	SentinelCustomURL *string `json:"sentinel_custom_url,omitempty"`
+	// Coolify reads Sentinel reports over SSH. Use it when the server cannot reach Coolify. Restarts Sentinel.
+	IsSentinelPullEnabled  *bool `json:"is_sentinel_pull_enabled,omitempty"`
+	TrafficTopn            *int  `json:"traffic_topn,omitempty"`
+	TrafficSampleThreshold *int  `json:"traffic_sample_threshold,omitempty"`
+	TrafficRetention1hDays *int  `json:"traffic_retention_1h_days,omitempty"`
+	TrafficRetention1dDays *int  `json:"traffic_retention_1d_days,omitempty"`
+	IsGeoipEnabled         *bool `json:"is_geoip_enabled,omitempty"`
+	GeoipRefreshDays       *int  `json:"geoip_refresh_days,omitempty"`
 	// Nullable.
 	GeoipMaxmindLicenseKey *string `json:"geoip_maxmind_license_key,omitempty"`
 	// How Sentinel stores client IPs: full, anonymized (IPv4 /24, IPv6 /48), or off. One of: full, anonymized, off.
 	TrafficIPMode *string `json:"traffic_ip_mode,omitempty"`
+	// Keep the logs of Coolify-managed containers after the container is removed. The size and retention limits need Sentinel 1.1.8 or later.
+	IsContainerLogArchiveEnabled *bool `json:"is_container_log_archive_enabled,omitempty"`
+	// Size in MB at which an archive file is rotated. One rotated file is kept.
+	LogArchiveMaxFileMb *int `json:"log_archive_max_file_mb,omitempty"`
+	// Total archive size in MB. Sentinel deletes the oldest files above it.
+	LogArchiveMaxTotalMb *int `json:"log_archive_max_total_mb,omitempty"`
+	// Sentinel deletes archive files that were not written for this many days.
+	LogArchiveRetentionDays *int `json:"log_archive_retention_days,omitempty"`
 }
 
 // MigrateRequest is part of the Coolify API.
@@ -415,6 +525,21 @@ type ResetHostKeyRequest struct {
 type ResetHostKeyResponse struct {
 	Message                *string  `json:"message,omitempty"`
 	SSHHostKeyFingerprints []string `json:"ssh_host_key_fingerprints,omitempty"`
+}
+
+// ExecRequest is part of the Coolify API.
+type ExecRequest struct {
+	// Shell command to execute on the server.
+	Command string `json:"command"`
+	// Command timeout in seconds. Maximum 10 seconds. Defaults to 10 seconds.
+	Timeout *int `json:"timeout,omitempty"`
+}
+
+// ExecResponse is part of the Coolify API.
+type ExecResponse struct {
+	ExitCode *int    `json:"exit_code,omitempty"`
+	Stdout   *string `json:"stdout,omitempty"`
+	Stderr   *string `json:"stderr,omitempty"`
 }
 
 // GetCloudflareTunnel get Cloudflare Tunnel settings for a server owned by the authenticated team.
@@ -518,12 +643,12 @@ func (x *ServerInstance) RunDockerCleanup(ctx context.Context, uuid string, body
 // ListDockerCleanupExecutions list recent Docker cleanup execution logs for a server owned by the authenticated team.
 //
 // GET /api/v1/servers/{uuid}/docker-cleanup/executions (operationId: list-server-docker-cleanup-executions)
-func (x *ServerInstance) ListDockerCleanupExecutions(ctx context.Context, uuid string) ([]ListDockerCleanupExecutionsItem, error) {
+func (x *ServerInstance) ListDockerCleanupExecutions(ctx context.Context, uuid string, params *ListDockerCleanupExecutionsParams) ([]ListDockerCleanupExecutionsItem, error) {
 	if uuid == "" {
 		return nil, errors.New("coolify: uuid is required")
 	}
 	var out []ListDockerCleanupExecutionsItem
-	if err := x.client.Do(ctx, "GET", "servers/"+url.PathEscape(uuid)+"/docker-cleanup/executions", nil, nil, &out); err != nil {
+	if err := x.client.Do(ctx, "GET", "servers/"+url.PathEscape(uuid)+"/docker-cleanup/executions", params.values(), nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -637,7 +762,7 @@ func (x *ServerInstance) GetLogDrains(ctx context.Context, uuid string) (*GetLog
 	return out, nil
 }
 
-// UpdateLogDrains update New Relic, Axiom, or custom log drain settings for a server owned by the authenticated team. Needs a token with the write and deploy permissions. Custom configs cannot use the lua, wasm, exec, exec_wasi, or file plugins, @INCLUDE, or plugins_file, and the parser file can only contain [PARSER] and [MULTILINE_PARSER] sections.
+// UpdateLogDrains update New Relic, Axiom, Amazon CloudWatch Logs, or custom log drain settings for a server owned by the authenticated team. Needs a token with the write and deploy permissions. Custom configs cannot use the lua, wasm, exec, exec_wasi, or file plugins, @INCLUDE, or plugins_file, and the parser file can only contain [PARSER] and [MULTILINE_PARSER] sections.
 //
 // PATCH /api/v1/servers/{uuid}/log-drains (operationId: update-server-log-drains)
 func (x *ServerInstance) UpdateLogDrains(ctx context.Context, uuid string, body *UpdateLogDrainsRequest) error {
@@ -649,6 +774,22 @@ func (x *ServerInstance) UpdateLogDrains(ctx context.Context, uuid string, body 
 		in = body
 	}
 	return x.client.Do(ctx, "PATCH", "servers/"+url.PathEscape(uuid)+"/log-drains", nil, in, nil)
+}
+
+// Metrics get the metric history that Sentinel collects for a server owned by the authenticated team. Send minutes, or from with an optional to. The response has only the requested types. Each type is null when metrics are disabled for the server.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/servers/{uuid}/metrics (operationId: get-server-metrics)
+func (x *ServerInstance) Metrics(ctx context.Context, uuid string, params *MetricsParams) (*MetricsResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	out := new(MetricsResponse)
+	if err := x.client.Do(ctx, "GET", "servers/"+url.PathEscape(uuid)+"/metrics", params.values(), nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // GetProxy get proxy settings for a server owned by the authenticated team. The raw proxy configuration is only returned when the token has `read:sensitive` (or `root`) and the user is a team admin/owner, and only when already stored in the database (no remote fetch).
@@ -820,6 +961,26 @@ func (x *ServerInstance) ResetHostKey(ctx context.Context, uuid string, body *Re
 	}
 	out := new(ResetHostKeyResponse)
 	if err := x.client.Do(ctx, "POST", "servers/"+url.PathEscape(uuid)+"/host-key/reset", nil, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Exec execute a non-interactive shell command on a server through Coolify SSH.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// POST /api/v1/servers/{uuid}/exec (operationId: execute-command-on-server-by-uuid)
+func (x *ServerInstance) Exec(ctx context.Context, uuid string, body *ExecRequest) (*ExecResponse, error) {
+	if uuid == "" {
+		return nil, errors.New("coolify: uuid is required")
+	}
+	var in any
+	if body != nil {
+		in = body
+	}
+	out := new(ExecResponse)
+	if err := x.client.Do(ctx, "POST", "servers/"+url.PathEscape(uuid)+"/exec", nil, in, out); err != nil {
 		return nil, err
 	}
 	return out, nil

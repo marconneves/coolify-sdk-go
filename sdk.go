@@ -8,6 +8,7 @@ import (
 
 	application "github.com/marconneves/coolify-sdk-go/application"
 	cloudprovider "github.com/marconneves/coolify-sdk-go/cloudprovider"
+	config "github.com/marconneves/coolify-sdk-go/config"
 	database "github.com/marconneves/coolify-sdk-go/database"
 	deployment "github.com/marconneves/coolify-sdk-go/deployment"
 	destination "github.com/marconneves/coolify-sdk-go/destination"
@@ -22,8 +23,7 @@ import (
 
 // Sdk is the entry point of the Coolify API (v4, /api/v1).
 type Sdk struct {
-	Client     client.Client
-	httpClient *http.Client
+	Client client.Client
 
 	Api           *ApiInstance
 	Team          *TeamInstance
@@ -41,18 +41,32 @@ type Sdk struct {
 	Notification  *notification.NotificationInstance
 	Security      *security.SecurityInstance
 	CloudProvider *cloudprovider.CloudProviderInstance
+	// Config manages configuration as code (Coolify 4.8+).
+	Config *config.ConfigInstance
 }
 
 // Init creates an Sdk for the Coolify instance at hostname
 // (e.g. "https://coolify.example.com") authenticated with apiToken.
-func Init(hostname string, apiToken string) *Sdk {
-	return InitWithHTTPClient(hostname, apiToken, &http.Client{})
+//
+// Options configure retries, the User-Agent, a request hook and the
+// *http.Client:
+//
+//	sdk := coolify_sdk.Init(host, token,
+//		client.WithRetryPolicy(client.RetryPolicy{}), // no retries
+//		client.WithRequestHook(func(ctx context.Context, e client.RequestEvent) { log.Println(e.Method, e.Path, e.StatusCode) }),
+//	)
+func Init(hostname string, apiToken string, opts ...client.Option) *Sdk {
+	return newSdk(client.New(hostname, apiToken, opts...))
 }
 
 // InitWithHTTPClient is like Init but uses the given *http.Client.
-func InitWithHTTPClient(hostname string, apiToken string, httpClient *http.Client) *Sdk {
-	sdk := &Sdk{httpClient: httpClient}
-	sdk.Client = *client.NewClientWithHTTPClient(hostname, apiToken, httpClient)
+func InitWithHTTPClient(hostname string, apiToken string, httpClient *http.Client, opts ...client.Option) *Sdk {
+	return newSdk(client.New(hostname, apiToken, append([]client.Option{client.WithHTTPClient(httpClient)}, opts...)...))
+}
+
+func newSdk(cl *client.Client) *Sdk {
+	sdk := &Sdk{}
+	sdk.Client = *cl
 	c := &sdk.Client
 
 	sdk.Api = &ApiInstance{client: c}
@@ -71,6 +85,7 @@ func InitWithHTTPClient(hostname string, apiToken string, httpClient *http.Clien
 	sdk.Notification = notification.NewNotification(c)
 	sdk.Security = security.NewSecurity(c)
 	sdk.CloudProvider = cloudprovider.NewCloudProvider(c)
+	sdk.Config = config.NewConfig(c)
 
 	return sdk
 }

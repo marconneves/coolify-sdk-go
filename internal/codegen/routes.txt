@@ -368,3 +368,44 @@ get-hostinger-templates                                cloudprovider  CloudProvi
 get-hostinger-ssh-keys                                 cloudprovider  CloudProviderInstance  HostingerSSHKeys
 get-hostinger-post-install-scripts                     cloudprovider  CloudProviderInstance  HostingerPostInstallScripts
 create-hostinger-server                                cloudprovider  CloudProviderInstance  CreateHostingerServer
+
+# ---- Added in Coolify 4.8 (OpenAPI of v4.8.0-rc.2)
+export-application-config                              application    ApplicationInstance    ExportConfig
+get-application-metrics-by-uuid                        application    ApplicationInstance    Metrics
+get-application-traffic-by-uuid                        application    ApplicationInstance    Traffic
+get-application-storage-backup-schedule                application    ApplicationInstance    GetStorageBackupSchedule
+create-static-site-archive-application                 application    ApplicationInstance    CreateStaticSiteArchive
+upload-static-site-archive                             hand           ApplicationInstance    UploadStaticSiteArchive
+prepare-static-site-archive-s3-upload                  application    ApplicationInstance    PrepareStaticSiteArchiveS3Upload
+deploy-static-site-archive                             application    ApplicationInstance    DeployStaticSiteArchive
+deploy-application-destination                         application    ApplicationInstance    DeployDestination
+execute-command-on-application-by-uuid                 application    ApplicationInstance    Exec
+approve-preview-commit-by-pull-request-id              application    ApplicationInstance    ApprovePreview
+create-database-influxdb                               database       DatabaseInstance       CreateInfluxDB
+get-database-metrics-by-uuid                           database       DatabaseInstance       Metrics
+get-database-storage-backup-schedule                   database       DatabaseInstance       GetStorageBackupSchedule
+get-service-traffic-by-uuid                            service        ServiceInstance        Traffic
+get-service-activity-by-id                             service        ServiceInstance        GetActivity
+get-service-storage-backup-schedule                    service        ServiceInstance        GetStorageBackupSchedule
+get-server-metrics                                     server         ServerInstance         Metrics
+execute-command-on-server-by-uuid                      server         ServerInstance         Exec
+get-current-team-gotify-notifications                  notification   NotificationInstance   GetGotify
+update-current-team-gotify-notifications               notification   NotificationInstance   UpdateGotify
+get-current-team-ntfy-notifications                    notification   NotificationInstance   GetNtfy
+update-current-team-ntfy-notifications                 notification   NotificationInstance   UpdateNtfy
+exchange-oidc-token                                    .              ApiInstance            ExchangeOIDCToken             Api
+create-config-link                                     config         ConfigInstance         CreateLink
+get-config-link                                        config         ConfigInstance         GetLink
+update-config-link                                     config         ConfigInstance         UpdateLink
+delete-config-link                                     config         ConfigInstance         DeleteLink
+suspend-config-link                                    config         ConfigInstance         SuspendLink
+resume-config-link                                     config         ConfigInstance         ResumeLink
+apply-config                                           config         ConfigInstance         Apply
+list-config-revisions                                  config         ConfigInstance         ListRevisions
+approve-config-revision                                config         ConfigInstance         ApproveRevision
+release-config-revision                                config         ConfigInstance         ReleaseRevision
+retry-config-revision                                  config         ConfigInstance         RetryRevision
+export-environment-config                              config         ConfigInstance         ExportEnvironment
+plan-environment-config                                config         ConfigInstance         PlanEnvironment
+plan-environment-config-template                       config         ConfigInstance         PlanEnvironmentTemplate
+create-from-environment-config-template                config         ConfigInstance         CreateFromEnvironmentTemplate

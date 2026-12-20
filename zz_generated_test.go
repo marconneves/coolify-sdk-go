@@ -27,7 +27,7 @@ func TestGeneratedApiListAuditEvents(t *testing.T) {
 			t.Errorf("query per_page = %q, want %q", got, "3")
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"current_page\": 1, \"data\": [{\"id\": 1, \"team_id\": 1, \"event\": \"x\", \"source\": \"x\", \"action\": \"x\", \"level\": \"x\", \"actor_type\": \"x\", \"actor_id\": 1, \"actor_name\": \"x\", \"resource_type\": \"x\", \"resource_uuid\": \"x\", \"resource_name\": \"x\", \"description\": \"x\", \"created_at\": \"2026-01-02T03:04:05.000000Z\"}], \"per_page\": 1, \"last_page\": 1, \"total\": 1}")
+		_, _ = io.WriteString(w, "[{\"id\": 1, \"team_id\": 1, \"event\": \"x\", \"source\": \"x\", \"action\": \"x\", \"level\": \"x\", \"actor_type\": \"x\", \"actor_id\": 1, \"actor_name\": \"x\", \"resource_type\": \"x\", \"resource_uuid\": \"x\", \"resource_name\": \"x\", \"description\": \"x\", \"created_at\": \"2026-01-02T03:04:05.000000Z\"}]")
 	}))
 	defer srv.Close()
 
@@ -751,6 +751,34 @@ func TestGeneratedTeamCurrentMembersDeprecated(t *testing.T) {
 	}
 }
 
+func TestGeneratedApiExchangeOIDCToken(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/auth/oidc/token" {
+			t.Errorf("got %s %s, want POST /api/v1/auth/oidc/token", r.Method, r.URL.Path)
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"access_token\": \"x\", \"token_type\": \"Bearer\", \"expires_in\": 1}")
+	}))
+	defer srv.Close()
+
+	x := &ApiInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.ExchangeOIDCToken(context.Background(), &ApiExchangeOIDCTokenRequest{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+}
+
 func TestGeneratedApiListVulnerabilities(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -762,7 +790,7 @@ func TestGeneratedApiListVulnerabilities(t *testing.T) {
 			t.Errorf("query status = %q, want %q", got, "v")
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"resources\": [{\"uuid\": \"x\", \"name\": \"x\", \"type\": \"application\", \"project_uuid\": \"x\", \"environment_uuid\": \"x\", \"server_uuid\": \"x\", \"images\": {\"update\": 1, \"total\": 1}, \"security\": {\"status\": \"update_now\", \"label\": \"x\", \"action\": \"x\", \"check_reason\": \"x\", \"problem_count\": 1, \"exploited_count\": 1, \"any_exploited\": true, \"critical_count\": 1, \"high_count\": 1, \"medium_count\": 1, \"eol\": {}, \"checked_at\": \"2026-01-02T03:04:05.000000Z\", \"actions\": [{}]}}]}")
+		_, _ = io.WriteString(w, "[{\"uuid\": \"x\", \"name\": \"x\", \"type\": \"application\", \"project_uuid\": \"x\", \"environment_uuid\": \"x\", \"server_uuid\": \"x\", \"images\": {\"update\": 1, \"total\": 1}, \"security\": {\"status\": \"update_now\", \"label\": \"x\", \"action\": \"x\", \"check_reason\": \"x\", \"problem_count\": 1, \"exploited_count\": 1, \"any_exploited\": true, \"critical_count\": 1, \"high_count\": 1, \"medium_count\": 1, \"eol\": {}, \"checked_at\": \"2026-01-02T03:04:05.000000Z\", \"actions\": [{\"type\": \"x\", \"sentence\": \"x\", \"target\": \"x\", \"copy\": \"x\", \"image\": \"x\", \"ref\": \"x\"}]}}]")
 	}))
 	defer srv.Close()
 

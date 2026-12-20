@@ -230,6 +230,33 @@ func TestGeneratedDatabaseCreateClickhouse(t *testing.T) {
 	}
 }
 
+func TestGeneratedDatabaseCreateInfluxDB(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "POST" || r.URL.Path != "/api/v1/databases/influxdb" {
+			t.Errorf("got %s %s, want POST /api/v1/databases/influxdb", r.Method, r.URL.Path)
+		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
+	err := x.CreateInfluxDB(context.Background(), &CreateInfluxDBRequest{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+}
+
 func TestGeneratedDatabaseCreateDragonfly(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -345,8 +372,8 @@ func TestGeneratedDatabaseLogs(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/databases/p-uuid/logs" {
 			t.Errorf("got %s %s, want GET /api/v1/databases/p-uuid/logs", r.Method, r.URL.Path)
 		}
-		if got := r.URL.Query().Get("since"); got != "v" {
-			t.Errorf("query since = %q, want %q", got, "v")
+		if got := r.URL.Query().Get("lines"); got != "v" {
+			t.Errorf("query lines = %q, want %q", got, "v")
 		}
 		w.WriteHeader(200)
 		_, _ = io.WriteString(w, "{\"logs\": \"x\"}")
@@ -354,14 +381,14 @@ func TestGeneratedDatabaseLogs(t *testing.T) {
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.Logs(context.Background(), "p-uuid", &LogsParams{Since: ptr("v")})
+	_, err := x.Logs(context.Background(), "p-uuid", &LogsParams{Lines: ptr("v")})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.Logs(context.Background(), "", &LogsParams{Since: ptr("v")}); err == nil {
+	if _, err := x.Logs(context.Background(), "", &LogsParams{Lines: ptr("v")}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -407,20 +434,23 @@ func TestGeneratedDatabaseListBackupExecutions(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/databases/p-uuid/backups/p-scheduled-backup-uuid/executions" {
 			t.Errorf("got %s %s, want GET /api/v1/databases/p-uuid/backups/p-scheduled-backup-uuid/executions", r.Method, r.URL.Path)
 		}
+		if got := r.URL.Query().Get("page"); got != "3" {
+			t.Errorf("query page = %q, want %q", got, "3")
+		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"executions\": [{\"uuid\": \"x\", \"filename\": \"x\", \"size\": 1, \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"message\": \"x\", \"status\": \"x\"}]}")
+		_, _ = io.WriteString(w, "[{\"uuid\": \"x\", \"filename\": \"x\", \"size\": 1, \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"message\": \"x\", \"status\": \"x\"}]")
 	}))
 	defer srv.Close()
 
 	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.ListBackupExecutions(context.Background(), "p-uuid", "p-scheduled-backup-uuid")
+	_, err := x.ListBackupExecutions(context.Background(), "p-uuid", "p-scheduled-backup-uuid", &ListBackupExecutionsParams{Page: ptr(3)})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.ListBackupExecutions(context.Background(), "", "p-scheduled-backup-uuid"); err == nil {
+	if _, err := x.ListBackupExecutions(context.Background(), "", "p-scheduled-backup-uuid", &ListBackupExecutionsParams{Page: ptr(3)}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -503,7 +533,7 @@ func TestGeneratedDatabaseListEnvs(t *testing.T) {
 			t.Errorf("got %s %s, want GET /api/v1/databases/p-uuid/envs", r.Method, r.URL.Path)
 		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "[{\"id\": 1, \"uuid\": \"x\", \"resourceable_type\": \"x\", \"resourceable_id\": 1, \"is_literal\": true, \"is_multiline\": true, \"is_preview\": true, \"is_runtime\": true, \"is_buildtime\": true, \"is_shared\": true, \"is_shown_once\": true, \"key\": \"x\", \"value\": \"x\", \"real_value\": \"x\", \"comment\": \"x\", \"version\": \"x\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
+		_, _ = io.WriteString(w, "[{\"id\": 1, \"uuid\": \"x\", \"resourceable_type\": \"x\", \"resourceable_id\": 1, \"is_literal\": true, \"is_multiline\": true, \"is_preview\": true, \"is_runtime\": true, \"is_buildtime\": true, \"is_shared\": true, \"is_shown_once\": true, \"key\": \"x\", \"value\": \"x\", \"real_value\": \"x\", \"comment\": \"x\", \"compose_services\": [\"x\"], \"version\": \"x\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
 	}))
 	defer srv.Close()
 
@@ -571,7 +601,7 @@ func TestGeneratedDatabaseUpdateEnv(t *testing.T) {
 			t.Errorf("body is not JSON: %s", b)
 		}
 		w.WriteHeader(201)
-		_, _ = io.WriteString(w, "{\"id\": 1, \"uuid\": \"x\", \"resourceable_type\": \"x\", \"resourceable_id\": 1, \"is_literal\": true, \"is_multiline\": true, \"is_preview\": true, \"is_runtime\": true, \"is_buildtime\": true, \"is_shared\": true, \"is_shown_once\": true, \"key\": \"x\", \"value\": \"x\", \"real_value\": \"x\", \"comment\": \"x\", \"version\": \"x\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}")
+		_, _ = io.WriteString(w, "{\"id\": 1, \"uuid\": \"x\", \"resourceable_type\": \"x\", \"resourceable_id\": 1, \"is_literal\": true, \"is_multiline\": true, \"is_preview\": true, \"is_runtime\": true, \"is_buildtime\": true, \"is_shared\": true, \"is_shown_once\": true, \"key\": \"x\", \"value\": \"x\", \"real_value\": \"x\", \"comment\": \"x\", \"compose_services\": [\"x\"], \"version\": \"x\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}")
 	}))
 	defer srv.Close()
 
@@ -605,7 +635,7 @@ func TestGeneratedDatabaseUpdateEnvsBulk(t *testing.T) {
 			t.Errorf("body is not JSON: %s", b)
 		}
 		w.WriteHeader(201)
-		_, _ = io.WriteString(w, "[{\"id\": 1, \"uuid\": \"x\", \"resourceable_type\": \"x\", \"resourceable_id\": 1, \"is_literal\": true, \"is_multiline\": true, \"is_preview\": true, \"is_runtime\": true, \"is_buildtime\": true, \"is_shared\": true, \"is_shown_once\": true, \"key\": \"x\", \"value\": \"x\", \"real_value\": \"x\", \"comment\": \"x\", \"version\": \"x\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
+		_, _ = io.WriteString(w, "[{\"id\": 1, \"uuid\": \"x\", \"resourceable_type\": \"x\", \"resourceable_id\": 1, \"is_literal\": true, \"is_multiline\": true, \"is_preview\": true, \"is_runtime\": true, \"is_buildtime\": true, \"is_shared\": true, \"is_shown_once\": true, \"key\": \"x\", \"value\": \"x\", \"real_value\": \"x\", \"comment\": \"x\", \"compose_services\": [\"x\"], \"version\": \"x\", \"created_at\": \"2026-01-02T03:04:05.000000Z\", \"updated_at\": \"2026-01-02T03:04:05.000000Z\"}]")
 	}))
 	defer srv.Close()
 
@@ -892,6 +922,65 @@ func TestGeneratedDatabaseClone(t *testing.T) {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
 	if err := x.Clone(context.Background(), "", &CloneRequest{}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedDatabaseMetrics(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/databases/p-uuid/metrics" {
+			t.Errorf("got %s %s, want GET /api/v1/databases/p-uuid/metrics", r.Method, r.URL.Path)
+		}
+		if got := r.URL.Query().Get("minutes"); got != "3" {
+			t.Errorf("query minutes = %q, want %q", got, "3")
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"cpu\": [[1.5]], \"memory\": [[1.5]]}")
+	}))
+	defer srv.Close()
+
+	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.Metrics(context.Background(), "p-uuid", &MetricsParams{Minutes: ptr(3)})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.Metrics(context.Background(), "", &MetricsParams{Minutes: ptr(3)}); err == nil {
+		t.Fatal("expected an error for an empty path parameter")
+	}
+	if hits != 1 {
+		t.Fatal("an empty path parameter must not reach the API")
+	}
+}
+
+func TestGeneratedDatabaseGetStorageBackupSchedule(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if r.Method != "GET" || r.URL.Path != "/api/v1/databases/p-uuid/storages/p-storage-uuid/backups" {
+			t.Errorf("got %s %s, want GET /api/v1/databases/p-uuid/storages/p-storage-uuid/backups", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, "{\"uuid\": \"x\", \"message\": \"x\", \"storage_uuid\": \"x\", \"storage_type\": \"persistent\", \"frequency\": \"x\", \"enabled\": true, \"save_s3\": true, \"disable_local_backup\": true, \"stop_during_backup\": true, \"s3_storage_uuid\": \"x\", \"s3_storage_uuids\": [\"x\"], \"retention_amount_locally\": 1, \"retention_days_locally\": 1, \"retention_max_storage_locally\": 1.5, \"retention_amount_s3\": 1, \"retention_days_s3\": 1, \"retention_max_storage_s3\": 1.5, \"timeout\": 1, \"missing_backup_notification_days\": 1}")
+	}))
+	defer srv.Close()
+
+	x := &DatabaseInstance{client: client.NewClient(srv.URL, "token")}
+	_, err := x.GetStorageBackupSchedule(context.Background(), "p-uuid", "p-storage-uuid")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if hits != 1 {
+		t.Fatalf("server hit %d times, want 1", hits)
+	}
+	if _, err := x.GetStorageBackupSchedule(context.Background(), "", "p-storage-uuid"); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

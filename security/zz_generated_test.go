@@ -13,6 +13,8 @@ import (
 	"github.com/marconneves/coolify-sdk-go/client"
 )
 
+func ptr[T any](v T) *T { return &v }
+
 func TestGeneratedSecurityListIntegrationTokens(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -188,20 +190,23 @@ func TestGeneratedSecurityGetSecretManagerSource(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/p-resource-type/p-uuid/secret-manager" {
 			t.Errorf("got %s %s, want GET /api/v1/p-resource-type/p-uuid/secret-manager", r.Method, r.URL.Path)
 		}
+		if got := r.URL.Query().Get("name"); got != "v" {
+			t.Errorf("query name = %q, want %q", got, "v")
+		}
 		w.WriteHeader(200)
-		_, _ = io.WriteString(w, "{\"linked\": true, \"integration_token_uuid\": \"x\", \"provider\": \"doppler\", \"settings\": {}, \"available_tokens\": [{\"uuid\": \"x\", \"name\": \"x\", \"provider\": \"x\"}]}")
+		_, _ = io.WriteString(w, "{\"name\": \"x\", \"linked\": true, \"integration_token_uuid\": \"x\", \"provider\": \"doppler\", \"settings\": {}, \"available_tokens\": [{\"uuid\": \"x\", \"name\": \"x\", \"provider\": \"x\"}], \"sources\": [{\"name\": \"x\", \"integration_token_uuid\": \"x\", \"provider\": \"x\", \"settings\": {}}]}")
 	}))
 	defer srv.Close()
 
 	x := &SecurityInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.GetSecretManagerSource(context.Background(), "p-resource-type", "p-uuid")
+	_, err := x.GetSecretManagerSource(context.Background(), "p-resource-type", "p-uuid", &GetSecretManagerSourceParams{Name: ptr("v")})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.GetSecretManagerSource(context.Background(), "", "p-uuid"); err == nil {
+	if _, err := x.GetSecretManagerSource(context.Background(), "", "p-uuid", &GetSecretManagerSourceParams{Name: ptr("v")}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -216,19 +221,22 @@ func TestGeneratedSecurityRemoveSecretManagerSource(t *testing.T) {
 		if r.Method != "DELETE" || r.URL.Path != "/api/v1/p-resource-type/p-uuid/secret-manager" {
 			t.Errorf("got %s %s, want DELETE /api/v1/p-resource-type/p-uuid/secret-manager", r.Method, r.URL.Path)
 		}
+		if got := r.URL.Query().Get("name"); got != "v" {
+			t.Errorf("query name = %q, want %q", got, "v")
+		}
 		w.WriteHeader(200)
 	}))
 	defer srv.Close()
 
 	x := &SecurityInstance{client: client.NewClient(srv.URL, "token")}
-	err := x.RemoveSecretManagerSource(context.Background(), "p-resource-type", "p-uuid")
+	err := x.RemoveSecretManagerSource(context.Background(), "p-resource-type", "p-uuid", &RemoveSecretManagerSourceParams{Name: ptr("v")})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if err := x.RemoveSecretManagerSource(context.Background(), "", "p-uuid"); err == nil {
+	if err := x.RemoveSecretManagerSource(context.Background(), "", "p-uuid", &RemoveSecretManagerSourceParams{Name: ptr("v")}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -276,20 +284,23 @@ func TestGeneratedSecurityListSecretManagerKeys(t *testing.T) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/p-resource-type/p-uuid/secret-manager/keys" {
 			t.Errorf("got %s %s, want GET /api/v1/p-resource-type/p-uuid/secret-manager/keys", r.Method, r.URL.Path)
 		}
+		if got := r.URL.Query().Get("name"); got != "v" {
+			t.Errorf("query name = %q, want %q", got, "v")
+		}
 		w.WriteHeader(200)
 		_, _ = io.WriteString(w, "{\"keys\": [\"x\"]}")
 	}))
 	defer srv.Close()
 
 	x := &SecurityInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.ListSecretManagerKeys(context.Background(), "p-resource-type", "p-uuid")
+	_, err := x.ListSecretManagerKeys(context.Background(), "p-resource-type", "p-uuid", &ListSecretManagerKeysParams{Name: ptr("v")})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.ListSecretManagerKeys(context.Background(), "", "p-uuid"); err == nil {
+	if _, err := x.ListSecretManagerKeys(context.Background(), "", "p-uuid", &ListSecretManagerKeysParams{Name: ptr("v")}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {
@@ -337,20 +348,26 @@ func TestGeneratedSecurityImportSecretManagerReferences(t *testing.T) {
 		if r.Method != "POST" || r.URL.Path != "/api/v1/p-resource-type/p-uuid/secret-manager/import" {
 			t.Errorf("got %s %s, want POST /api/v1/p-resource-type/p-uuid/secret-manager/import", r.Method, r.URL.Path)
 		}
+		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
+			t.Errorf("content-type = %q", ct)
+		}
+		if b, _ := io.ReadAll(r.Body); !json.Valid(b) {
+			t.Errorf("body is not JSON: %s", b)
+		}
 		w.WriteHeader(200)
 		_, _ = io.WriteString(w, "{\"imported\": [\"x\"], \"skipped\": [\"x\"]}")
 	}))
 	defer srv.Close()
 
 	x := &SecurityInstance{client: client.NewClient(srv.URL, "token")}
-	_, err := x.ImportSecretManagerReferences(context.Background(), "p-resource-type", "p-uuid")
+	_, err := x.ImportSecretManagerReferences(context.Background(), "p-resource-type", "p-uuid", &ImportSecretManagerReferencesRequest{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits != 1 {
 		t.Fatalf("server hit %d times, want 1", hits)
 	}
-	if _, err := x.ImportSecretManagerReferences(context.Background(), "", "p-uuid"); err == nil {
+	if _, err := x.ImportSecretManagerReferences(context.Background(), "", "p-uuid", &ImportSecretManagerReferencesRequest{}); err == nil {
 		t.Fatal("expected an error for an empty path parameter")
 	}
 	if hits != 1 {

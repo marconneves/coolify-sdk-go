@@ -81,6 +81,8 @@ type Database struct {
 	CreatedAt           string  `json:"created_at"`
 	UpdatedAt           string  `json:"updated_at"`
 	DeletedAt           *string `json:"deleted_at"`
+	// Key of the database in the coolify.json file of its environment. Null when coolify.json does not manage the database. Nullable.
+	ConfigKey *string `json:"config_key,omitempty"`
 	// Only returned by GET /databases/{uuid}. Includes the project.
 	Environment *models.Environment `json:"environment,omitempty"`
 	// Proxy timeout of the public port in seconds. Not returned for SQLite. Nullable.
@@ -104,9 +106,14 @@ type Database struct {
 	// Nullable.
 	LastOnlineAt *string `json:"last_online_at,omitempty"`
 	// Only returned by GET /databases. The scheduled backups of the database, as returned by GET /databases/{uuid}/backups.
-	BackupConfigs       []json.RawMessage `json:"backup_configs,omitempty"`
-	MongoInitdbDatabase *string           `json:"mongo_initdb_database,omitempty"`
-	ClickhouseDB        *string           `json:"clickhouse_db,omitempty"`
+	BackupConfigs         []json.RawMessage `json:"backup_configs,omitempty"`
+	MongoInitdbDatabase   *string           `json:"mongo_initdb_database,omitempty"`
+	ClickhouseDB          *string           `json:"clickhouse_db,omitempty"`
+	InfluxdbAdminUser     *string           `json:"influxdb_admin_user,omitempty"`
+	InfluxdbAdminPassword *string           `json:"influxdb_admin_password,omitempty"`
+	InfluxdbAdminToken    *string           `json:"influxdb_admin_token,omitempty"`
+	InfluxdbOrg           *string           `json:"influxdb_org,omitempty"`
+	InfluxdbBucket        *string           `json:"influxdb_bucket,omitempty"`
 	// Comma-separated SQLite database file names.
 	SqliteDatabases *string `json:"sqlite_databases,omitempty"`
 }
@@ -210,6 +217,16 @@ type UpdateDatabaseDTO struct {
 	PublicPortTimeout *int `json:"public_port_timeout,omitempty"`
 	// Restart the database after the update. Requires the deploy ability.
 	InstantDeploy *bool `json:"instant_deploy,omitempty"`
+	// InfluxDB admin user. Only before the first start.
+	InfluxdbAdminUser *string `json:"influxdb_admin_user,omitempty"`
+	// InfluxDB admin password. Only before the first start.
+	InfluxdbAdminPassword *string `json:"influxdb_admin_password,omitempty"`
+	// InfluxDB admin API token. Only before the first start.
+	InfluxdbAdminToken *string `json:"influxdb_admin_token,omitempty"`
+	// InfluxDB initial organization. Only before the first start.
+	InfluxdbOrg *string `json:"influxdb_org,omitempty"`
+	// InfluxDB initial bucket. Only before the first start.
+	InfluxdbBucket *string `json:"influxdb_bucket,omitempty"`
 	// Mongo initdb init database
 	MongoInitdbDatabase *string `json:"mongo_initdb_database,omitempty"`
 	// Comma-separated SQLite database file names

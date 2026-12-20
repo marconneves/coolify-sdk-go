@@ -192,6 +192,20 @@ type Application struct {
 	GitHTTPSUsername *string `json:"git_https_username,omitempty"`
 	// Maximum container restart count before stopping.
 	MaxRestartCount *int `json:"max_restart_count,omitempty"`
+	// The static site is deployed from uploaded archives instead of a Git repository.
+	IsArchiveSource *bool `json:"is_archive_source,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Hash algorithm for the HTTP Basic Authentication password. Argon2id needs the Caddy proxy, version 2.11 or newer. One of: bcrypt, argon2id.
 	HTTPBasicAuthHashAlgorithm *string `json:"http_basic_auth_hash_algorithm,omitempty"`
 	// Bcrypt cost for the HTTP Basic Authentication password.
@@ -199,8 +213,10 @@ type Application struct {
 	// Argon2id memory cost in KiB for the HTTP Basic Authentication password.
 	HTTPBasicAuthArgon2idMemoryCost *int `json:"http_basic_auth_argon2id_memory_cost,omitempty"`
 	// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
-	HTTPBasicAuthArgon2idTimeCost *int                       `json:"http_basic_auth_argon2id_time_cost,omitempty"`
-	Settings                      *models.ApplicationSetting `json:"settings,omitempty"`
+	HTTPBasicAuthArgon2idTimeCost *int `json:"http_basic_auth_argon2id_time_cost,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string                    `json:"ip_allowlist,omitempty"`
+	Settings    *models.ApplicationSetting `json:"settings,omitempty"`
 }
 
 // EnvironmentVariable is the Coolify EnvironmentVariable schema.
@@ -224,6 +240,8 @@ type EnvironmentVariable struct {
 	Version     string  `json:"version"`
 	CreatedAt   string  `json:"created_at"`
 	UpdatedAt   string  `json:"updated_at"`
+	// Docker Compose services that get this variable. Null means all services. Nullable.
+	ComposeServices []string `json:"compose_services,omitempty"`
 }
 
 // UpdateApplicationDTO is the request body of update-application-by-uuid (operationId).
@@ -347,6 +365,18 @@ type UpdateApplicationDTO struct {
 	BaseDirectory *string `json:"base_directory,omitempty"`
 	// The publish directory.
 	PublishDirectory *string `json:"publish_directory,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. Not used by the dockercompose build pack. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Manual webhook secret for Github. Needs the deploy ability.
 	ManualWebhookSecretGithub *string `json:"manual_webhook_secret_github,omitempty"`
 	// Manual webhook secret for Gitlab. Needs the deploy ability.
@@ -355,6 +385,8 @@ type UpdateApplicationDTO struct {
 	ManualWebhookSecretBitbucket *string `json:"manual_webhook_secret_bitbucket,omitempty"`
 	// Manual webhook secret for Gitea. Needs the deploy ability.
 	ManualWebhookSecretGitea *string `json:"manual_webhook_secret_gitea,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string `json:"ip_allowlist,omitempty"`
 	// The Dockerfile content.
 	Dockerfile *string `json:"dockerfile,omitempty"`
 	// The Dockerfile location in the repository.
@@ -409,6 +441,10 @@ type UpdateApplicationDTO struct {
 	IncludeCoolifyDefaultVariables *bool `json:"include_coolify_default_variables,omitempty"`
 	// Make pull request deployments public.
 	IsPRDeploymentsPublicEnabled *bool `json:"is_pr_deployments_public_enabled,omitempty"`
+	// With public pull request deployments, each commit of a pull request from a fork waits for an admin to approve it. Set to false to deploy fork pull requests without approval. If you omit it, the current value stays.
+	IsPRDeploymentsPublicApprovalRequired *bool `json:"is_pr_deployments_public_approval_required,omitempty"`
+	// Copy the value of a new production environment variable to its preview copy. When false, the preview copy is empty and previews do not get preview variables that still have the production value. Default: true.
+	UseProductionValuesInPreviews *bool `json:"use_production_values_in_previews,omitempty"`
 	// Container stop grace period in seconds. Nullable.
 	StopGracePeriod *int `json:"stop_grace_period,omitempty"`
 	// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off. Default: 5.
@@ -567,6 +603,18 @@ type CreateDockerImageDTO struct {
 	IsContainerLabelEscapeEnabled *bool `json:"is_container_label_escape_enabled,omitempty"`
 	// The subset of the application domains served with an X-Robots-Tag: noindex, nofollow response header, keeping them out of search engines. Entries that are not among the application domains are ignored.
 	NoindexDomains []string `json:"noindex_domains,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. Not used by the dockercompose build pack. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Enable preview deployments for pull requests.
 	IsPreviewDeploymentsEnabled *bool `json:"is_preview_deployments_enabled,omitempty"`
 	// Use Docker Build Secrets for build-time environment variables.
@@ -597,6 +645,10 @@ type CreateDockerImageDTO struct {
 	IncludeCoolifyDefaultVariables *bool `json:"include_coolify_default_variables,omitempty"`
 	// Make pull request deployments public.
 	IsPRDeploymentsPublicEnabled *bool `json:"is_pr_deployments_public_enabled,omitempty"`
+	// With public pull request deployments, each commit of a pull request from a fork waits for an admin to approve it. Set to false to deploy fork pull requests without approval.
+	IsPRDeploymentsPublicApprovalRequired *bool `json:"is_pr_deployments_public_approval_required,omitempty"`
+	// Copy the value of a new production environment variable to its preview copy. When false, the preview copy is empty and previews do not get preview variables that still have the production value. Default: true.
+	UseProductionValuesInPreviews *bool `json:"use_production_values_in_previews,omitempty"`
 	// Container stop grace period in seconds. Nullable.
 	StopGracePeriod *int `json:"stop_grace_period,omitempty"`
 	// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off. Default: 5.
@@ -647,6 +699,8 @@ type CreateDockerImageDTO struct {
 	HTTPBasicAuthArgon2idMemoryCost *int `json:"http_basic_auth_argon2id_memory_cost,omitempty"`
 	// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
 	HTTPBasicAuthArgon2idTimeCost *int `json:"http_basic_auth_argon2id_time_cost,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string `json:"ip_allowlist,omitempty"`
 	// Tags to assign to the application.
 	Tags []string `json:"tags,omitempty"`
 }
@@ -665,6 +719,10 @@ type EnvDTO struct {
 	IsMultiline *bool `json:"is_multiline,omitempty"`
 	// If true, the saved value is hidden in the UI and API responses. A lock is permanent: false does not unlock a locked variable, but a new value can still replace the locked one. MCP never returns environment variable values.
 	IsShownOnce *bool `json:"is_shown_once,omitempty"`
+	// Only for a new production variable of an application: false leaves its preview copy empty. True or not set uses the use_production_values_in_previews setting of the application, so it cannot copy the value when that setting is false.
+	CopyValueToPreview *bool `json:"copy_value_to_preview,omitempty"`
+	// Docker Compose services that get this variable. Null or an empty list means all services. Only for Docker Compose resources. Nullable.
+	ComposeServices []string `json:"compose_services,omitempty"`
 	// Available at runtime. Defaults to true. (Accepted by the API, missing from the OpenAPI document.)
 	IsRuntime *bool `json:"is_runtime,omitempty"`
 	// Available at build time. Defaults to true. (Accepted by the API, missing from the OpenAPI document.)

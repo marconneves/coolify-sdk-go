@@ -84,16 +84,23 @@ type DeployResponse struct {
 
 // DeployResponseDeploymentsItem is part of the Coolify API.
 type DeployResponseDeploymentsItem struct {
-	Message        *string `json:"message,omitempty"`
-	ResourceUUID   *string `json:"resource_uuid,omitempty"`
+	Message      *string `json:"message,omitempty"`
+	ResourceUUID *string `json:"resource_uuid,omitempty"`
+	// Application deployment. Poll it with GET /deployments/{uuid}.
 	DeploymentUUID *string `json:"deployment_uuid,omitempty"`
+	// Service start. Poll it with GET /services/{uuid}/activities/{activity_id}.
+	ActivityID *int `json:"activity_id,omitempty"`
 }
 
 // ListByApplicationParams holds the optional query parameters of ListByApplication.
 type ListByApplicationParams struct {
-	// Number of records to skip.
+	// Page number. page and per_page take precedence over skip and take.
+	Page *int
+	// Items per page.
+	PerPage *int
+	// Number of records to skip. Deprecated: use page and per_page.
 	Skip *int
-	// Number of records to take.
+	// Number of records to take. Deprecated: use page and per_page.
 	Take *int
 }
 
@@ -101,6 +108,12 @@ func (p *ListByApplicationParams) values() url.Values {
 	q := url.Values{}
 	if p == nil {
 		return q
+	}
+	if p.Page != nil {
+		q.Set("page", fmt.Sprint(*p.Page))
+	}
+	if p.PerPage != nil {
+		q.Set("per_page", fmt.Sprint(*p.PerPage))
 	}
 	if p.Skip != nil {
 		q.Set("skip", fmt.Sprint(*p.Skip))

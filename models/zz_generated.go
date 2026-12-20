@@ -122,6 +122,8 @@ type Application struct {
 	EnvironmentID *int `json:"environment_id,omitempty"`
 	// Dockerfile content. Used for dockerfile build pack. Nullable.
 	Dockerfile *string `json:"dockerfile,omitempty"`
+	// The static site is deployed from uploaded archives instead of a Git repository.
+	IsArchiveSource *bool `json:"is_archive_source,omitempty"`
 	// Dockerfile location.
 	DockerfileLocation *string `json:"dockerfile_location,omitempty"`
 	// Custom labels. Nullable.
@@ -148,12 +150,24 @@ type Application struct {
 	DockerComposeCustomStartCommand *string `json:"docker_compose_custom_start_command,omitempty"`
 	// Docker compose custom build command. Nullable.
 	DockerComposeCustomBuildCommand *string `json:"docker_compose_custom_build_command,omitempty"`
+	// Number of containers on one server. Not used by the dockercompose build pack.
+	Replicas *int `json:"replicas,omitempty"`
+	// How the proxy picks a replica for a request. One of: round_robin, least_connections, least_time, client_ip.
+	LoadBalancerStrategy *string `json:"load_balancer_strategy,omitempty"`
+	// Keep a visitor on one replica with a cookie.
+	IsStickySessionEnabled *bool `json:"is_sticky_session_enabled,omitempty"`
+	// Name of the sticky session cookie. Lowercase letters, digits, - and _, starting with a letter.
+	StickySessionCookieName *string `json:"sticky_session_cookie_name,omitempty"`
+	// Seconds that the sticky session cookie lasts. Null lasts until the browser closes. Nullable.
+	StickySessionMaxAge *int `json:"sticky_session_max_age,omitempty"`
 	// Swarm replicas. Only used for swarm deployments. Nullable.
 	SwarmReplicas *int `json:"swarm_replicas,omitempty"`
 	// Swarm placement constraints. Only used for swarm deployments. Nullable.
 	SwarmPlacementConstraints *string `json:"swarm_placement_constraints,omitempty"`
 	// Custom docker run options. Nullable.
 	CustomDockerRunOptions *string `json:"custom_docker_run_options,omitempty"`
+	// Custom docker build options, for example --cache-from and --cache-to. Supports the {{COOLIFY_BRANCH}}, {{COOLIFY_RESOURCE_UUID}}, and {{SOURCE_COMMIT}} placeholders. Nullable.
+	CustomDockerBuildOptions *string `json:"custom_docker_build_options,omitempty"`
 	// Post deployment command. Nullable.
 	PostDeploymentCommand *string `json:"post_deployment_command,omitempty"`
 	// Post deployment command container. Nullable.
@@ -191,8 +205,10 @@ type Application struct {
 	// Argon2id memory cost in KiB for the HTTP Basic Authentication password.
 	HTTPBasicAuthArgon2idMemoryCost *int `json:"http_basic_auth_argon2id_memory_cost,omitempty"`
 	// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
-	HTTPBasicAuthArgon2idTimeCost *int                `json:"http_basic_auth_argon2id_time_cost,omitempty"`
-	Settings                      *ApplicationSetting `json:"settings,omitempty"`
+	HTTPBasicAuthArgon2idTimeCost *int `json:"http_basic_auth_argon2id_time_cost,omitempty"`
+	// Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. Empty allows everyone. Nullable.
+	IPAllowlist *string             `json:"ip_allowlist,omitempty"`
+	Settings    *ApplicationSetting `json:"settings,omitempty"`
 }
 
 // Application deployment model
@@ -252,8 +268,18 @@ type ApplicationPreview struct {
 	DockerRegistryImageTag *string `json:"docker_registry_image_tag,omitempty"`
 	// Nullable.
 	LastOnlineAt *string `json:"last_online_at,omitempty"`
-	CreatedAt    *string `json:"created_at,omitempty"`
-	UpdatedAt    *string `json:"updated_at,omitempty"`
+	// The pull request comes from a fork. null: Coolify does not know the origin yet (no webhook event of the pull request), and each commit needs an approval as for a fork. Nullable.
+	IsForkPullRequest *bool `json:"is_fork_pull_request,omitempty"`
+	// Approval state of a fork pull request. waiting_for_approval: pending_approval_commit waits for an admin. approved: approved_commit was approved. null: no commit needed approval. One of: waiting_for_approval, approved, None. Nullable.
+	ApprovalStatus *string `json:"approval_status,omitempty"`
+	// Commit that waits for approval before it deploys. Nullable.
+	PendingApprovalCommit *string `json:"pending_approval_commit,omitempty"`
+	// Last approved commit. Nullable.
+	ApprovedCommit *string `json:"approved_commit,omitempty"`
+	// Nullable.
+	ApprovedAt *string `json:"approved_at,omitempty"`
+	CreatedAt  *string `json:"created_at,omitempty"`
+	UpdatedAt  *string `json:"updated_at,omitempty"`
 }
 
 // ApplicationPreviewDockerComposeDomainsItem is part of the Coolify API.
@@ -316,7 +342,11 @@ type ApplicationSetting struct {
 	IsSpa                           *bool   `json:"is_spa,omitempty"`
 	IsGitShallowCloneEnabled        *bool   `json:"is_git_shallow_clone_enabled,omitempty"`
 	IsPRDeploymentsPublicEnabled    *bool   `json:"is_pr_deployments_public_enabled,omitempty"`
-	UseBuildSecrets                 *bool   `json:"use_build_secrets,omitempty"`
+	// Fork pull request previews wait for an admin to approve each commit.
+	IsPRDeploymentsPublicApprovalRequired *bool `json:"is_pr_deployments_public_approval_required,omitempty"`
+	// Copy the value of a new production environment variable to its preview copy. When false, the preview copy is empty and previews do not get preview variables that still have the production value.
+	UseProductionValuesInPreviews *bool `json:"use_production_values_in_previews,omitempty"`
+	UseBuildSecrets               *bool `json:"use_build_secrets,omitempty"`
 	// Hide every environment variable value in logs. When false, only locked values are hidden.
 	RedactAllEnvValuesInLogs    *bool `json:"redact_all_env_values_in_logs,omitempty"`
 	InjectBuildArgsToDockerfile *bool `json:"inject_build_args_to_dockerfile,omitempty"`
@@ -330,11 +360,19 @@ type ApplicationSetting struct {
 	RollingUpdateDrainSeconds *int `json:"rolling_update_drain_seconds,omitempty"`
 }
 
+// ContainerMetrics is part of the Coolify API.
+type ContainerMetrics struct {
+	// CPU usage of the container in percent. Null when metrics are disabled for the server.
+	CPU MetricSeries `json:"cpu,omitempty"`
+	// Memory usage of the container in MB. Null when metrics are disabled for the server.
+	Memory MetricSeries `json:"memory,omitempty"`
+}
+
 // CreateDnsRecordRequest is part of the Coolify API.
 type CreateDnsRecordRequest struct {
 	// A saved domain of the resource.
 	Hostname *string `json:"hostname,omitempty"`
-	// Cloudflare token to use. Required when several tokens manage the zone of the hostname.
+	// DNS provider token to use. Required when several tokens manage the zone of the hostname.
 	IntegrationTokenUUID *string `json:"integration_token_uuid,omitempty"`
 	// A public address of the server. Default: default_address of the DNS status.
 	Address *string `json:"address,omitempty"`
@@ -346,7 +384,9 @@ type Database struct {
 	Name *string `json:"name,omitempty"`
 	// Nullable.
 	Description *string `json:"description,omitempty"`
-	// One of: standalone-postgresql, standalone-redis, standalone-mongodb, standalone-mysql, standalone-mariadb, standalone-keydb, standalone-dragonfly, standalone-clickhouse, standalone-sqlite.
+	// Key of the database in the coolify.json file of its environment. Null when coolify.json does not manage the database. Nullable.
+	ConfigKey *string `json:"config_key,omitempty"`
+	// One of: standalone-postgresql, standalone-redis, standalone-mongodb, standalone-mysql, standalone-mariadb, standalone-keydb, standalone-dragonfly, standalone-clickhouse, standalone-influxdb, standalone-sqlite.
 	DatabaseType *string `json:"database_type,omitempty"`
 	Image        *string `json:"image,omitempty"`
 	// Container status and health, for example running:healthy or exited:unhealthy.
@@ -447,6 +487,11 @@ type Database struct {
 	ClickhouseAdminUser     *string `json:"clickhouse_admin_user,omitempty"`
 	ClickhouseAdminPassword *string `json:"clickhouse_admin_password,omitempty"`
 	ClickhouseDB            *string `json:"clickhouse_db,omitempty"`
+	InfluxdbAdminUser       *string `json:"influxdb_admin_user,omitempty"`
+	InfluxdbAdminPassword   *string `json:"influxdb_admin_password,omitempty"`
+	InfluxdbAdminToken      *string `json:"influxdb_admin_token,omitempty"`
+	InfluxdbOrg             *string `json:"influxdb_org,omitempty"`
+	InfluxdbBucket          *string `json:"influxdb_bucket,omitempty"`
 	// Comma-separated SQLite database file names.
 	SqliteDatabases *string `json:"sqlite_databases,omitempty"`
 	CreatedAt       *string `json:"created_at,omitempty"`
@@ -561,26 +606,28 @@ type EnvironmentVariable struct {
 	Value       *string `json:"value,omitempty"`
 	RealValue   *string `json:"real_value,omitempty"`
 	// Nullable.
-	Comment   *string `json:"comment,omitempty"`
-	Version   *string `json:"version,omitempty"`
-	CreatedAt *string `json:"created_at,omitempty"`
-	UpdatedAt *string `json:"updated_at,omitempty"`
+	Comment *string `json:"comment,omitempty"`
+	// Docker Compose services that get this variable. Null means all services. Nullable.
+	ComposeServices []string `json:"compose_services,omitempty"`
+	Version         *string  `json:"version,omitempty"`
+	CreatedAt       *string  `json:"created_at,omitempty"`
+	UpdatedAt       *string  `json:"updated_at,omitempty"`
 }
 
 // Integration token. The secret is never returned.
 type IntegrationToken struct {
 	UUID *string `json:"uuid,omitempty"`
 	Name *string `json:"name,omitempty"`
-	// One of: cloudflare, doppler, infisical, vault.
+	// One of: cloudflare, hetzner, digitalocean, doppler, infisical, vault.
 	Provider     *string  `json:"provider,omitempty"`
 	Capabilities []string `json:"capabilities,omitempty"`
-	// Cloudflare only. Create DNS records when a domain is added.
+	// DNS providers only. Create DNS records when a domain is added.
 	AutomaticDNS *bool `json:"automatic_dns,omitempty"`
 	// Cloudflare only. Create new records proxied (orange cloud).
 	ProxiedDNS *bool `json:"proxied_dns,omitempty"`
-	// Cloudflare only.
+	// DNS providers only.
 	DNSZonesCount *int `json:"dns_zones_count,omitempty"`
-	// Cloudflare only. Nullable.
+	// DNS providers only. Nullable.
 	ZonesSyncedAt *string `json:"zones_synced_at,omitempty"`
 	CreatedAt     *string `json:"created_at,omitempty"`
 	UpdatedAt     *string `json:"updated_at,omitempty"`
@@ -599,6 +646,9 @@ type ManagedDnsRecord struct {
 	IntegrationTokenUUID *string `json:"integration_token_uuid,omitempty"`
 }
 
+// Data points as [unix_timestamp_ms, value].
+type MetricSeries [][]float64
+
 // Private Key model
 type PrivateKey struct {
 	ID          *int    `json:"id,omitempty"`
@@ -610,9 +660,9 @@ type PrivateKey struct {
 	PublicKey *string `json:"public_key,omitempty"`
 	// The fingerprint of the private key.
 	Fingerprint *string `json:"fingerprint,omitempty"`
-	// The type of the key. Null when the key cannot be loaded. One of: ed25519, ecdsa, rsa, dsa. Nullable.
+	// The type of the key. Null when the key cannot be loaded. One of: ed25519, ecdsa, rsa, dsa, mldsa44-ed25519. Nullable.
 	KeyType *string `json:"key_type,omitempty"`
-	// The size of the key in bits. Null when the key cannot be loaded. Nullable.
+	// The size of the key in bits. Null when the key cannot be loaded, and for mldsa44-ed25519 keys. Nullable.
 	KeyBits *int `json:"key_bits,omitempty"`
 	// True for RSA keys with fewer than 3072 bits and for DSA keys. Rotate these keys.
 	IsWeak       *bool   `json:"is_weak,omitempty"`
@@ -634,7 +684,7 @@ type Project struct {
 type ReplaceDnsRecordRequest struct {
 	// A saved domain of the resource.
 	Hostname *string `json:"hostname,omitempty"`
-	// Cloudflare token to use. Required when several tokens manage the zone of the hostname.
+	// DNS provider token to use. Required when several tokens manage the zone of the hostname.
 	IntegrationTokenUUID *string `json:"integration_token_uuid,omitempty"`
 	// conflict.record_id from the 409 response of the create request.
 	RecordID *string `json:"record_id,omitempty"`
@@ -668,17 +718,105 @@ type ResourceDnsStatusHostnamesItemProvidersItem struct {
 	ProxiedDNS           *bool   `json:"proxied_dns,omitempty"`
 }
 
+// Traffic analytics that Sentinel records from the proxy access log. When traffic analytics is disabled on the server, enabled is false and every field except range is null.
+type ResourceTraffic struct {
+	Enabled *bool `json:"enabled,omitempty"`
+	// One of: 24h, 7d, 30d.
+	Range *string `json:"range,omitempty"`
+	// Nullable.
+	Overview *ResourceTrafficOverview `json:"overview,omitempty"`
+	// True when the latency merges several sources and takes the worst value. Nullable.
+	LatencyApproximate *bool `json:"latency_approximate,omitempty"`
+	// True when unique visitors are summed over several sources. Nullable.
+	UniquesApproximate *bool `json:"uniques_approximate,omitempty"`
+	// Nullable.
+	Series []ResourceTrafficSeriesItem `json:"series,omitempty"`
+	// Nullable.
+	TopPaths []ResourceTrafficTopPathsItem `json:"top_paths,omitempty"`
+	// Top values per dimension: country, city, referer, browser, os, device, protocol, cache, status, agent, ip, useragent. ip and useragent need the `read:sensitive` or `root` token ability. ip and city are left out when the server does not record IPs. Nullable.
+	Breakdowns map[string][]ResourceTrafficBreakdownsValueItem `json:"breakdowns,omitempty"`
+	// GeoIP data attribution to show with country and city data. Nullable.
+	Attribution *string `json:"attribution,omitempty"`
+}
+
+// ResourceTrafficOverview is part of the Coolify API.
+type ResourceTrafficOverview struct {
+	Requests       *int `json:"requests,omitempty"`
+	UniqueVisitors *int `json:"unique_visitors,omitempty"`
+	BytesIn        *int `json:"bytes_in,omitempty"`
+	BytesOut       *int `json:"bytes_out,omitempty"`
+	// Share of 4xx and 5xx responses in percent.
+	ErrorRate *float64 `json:"error_rate,omitempty"`
+	// Response time percentiles in milliseconds.
+	Latency *ResourceTrafficOverviewLatency `json:"latency,omitempty"`
+	Status  *ResourceTrafficOverviewStatus  `json:"status,omitempty"`
+}
+
+// Response time percentiles in milliseconds.
+type ResourceTrafficOverviewLatency struct {
+	P50 *float64 `json:"p50,omitempty"`
+	P95 *float64 `json:"p95,omitempty"`
+	P99 *float64 `json:"p99,omitempty"`
+}
+
+// ResourceTrafficOverviewStatus is part of the Coolify API.
+type ResourceTrafficOverviewStatus struct {
+	S2xx *int `json:"s2xx,omitempty"`
+	S3xx *int `json:"s3xx,omitempty"`
+	S4xx *int `json:"s4xx,omitempty"`
+	S5xx *int `json:"s5xx,omitempty"`
+}
+
+// ResourceTrafficSeriesItem is part of the Coolify API.
+type ResourceTrafficSeriesItem struct {
+	// Bucket start as a unix timestamp in milliseconds.
+	Bucket         *int     `json:"bucket,omitempty"`
+	S2xx           *int     `json:"s2xx,omitempty"`
+	S3xx           *int     `json:"s3xx,omitempty"`
+	S4xx           *int     `json:"s4xx,omitempty"`
+	S5xx           *int     `json:"s5xx,omitempty"`
+	Requests       *int     `json:"requests,omitempty"`
+	BytesIn        *int     `json:"bytes_in,omitempty"`
+	BytesOut       *int     `json:"bytes_out,omitempty"`
+	UniqueVisitors *int     `json:"unique_visitors,omitempty"`
+	P95            *float64 `json:"p95,omitempty"`
+}
+
+// ResourceTrafficTopPathsItem is part of the Coolify API.
+type ResourceTrafficTopPathsItem struct {
+	Path *string `json:"path,omitempty"`
+	// Nullable.
+	Domain   *string  `json:"domain,omitempty"`
+	Requests *int     `json:"requests,omitempty"`
+	BytesOut *int     `json:"bytes_out,omitempty"`
+	S4xx     *int     `json:"s4xx,omitempty"`
+	S5xx     *int     `json:"s5xx,omitempty"`
+	P95      *float64 `json:"p95,omitempty"`
+}
+
+// ResourceTrafficBreakdownsValueItem is part of the Coolify API.
+type ResourceTrafficBreakdownsValueItem struct {
+	Value    *string `json:"value,omitempty"`
+	Requests *int    `json:"requests,omitempty"`
+	BytesOut *int    `json:"bytes_out,omitempty"`
+	// Only for city.
+	Lat *float64 `json:"lat,omitempty"`
+	// Only for city.
+	Lon *float64 `json:"lon,omitempty"`
+}
+
 // Image scan results of a resource.
 type ResourceVulnerabilities struct {
 	UUID *string `json:"uuid,omitempty"`
 	// One of: application, service, database.
 	Type *string `json:"type,omitempty"`
 	// Why the resource is not scanned. Null when it is scanned. One of: server, application. Nullable.
-	OffReason  *string                               `json:"off_reason,omitempty"`
-	Security   json.RawMessage                       `json:"security,omitempty"`
-	Images     []ResourceVulnerabilitiesImagesItem   `json:"images,omitempty"`
-	Findings   []ResourceVulnerabilitiesFindingsItem `json:"findings,omitempty"`
-	Pagination *ResourceVulnerabilitiesPagination    `json:"pagination,omitempty"`
+	OffReason *string                               `json:"off_reason,omitempty"`
+	Security  json.RawMessage                       `json:"security,omitempty"`
+	Images    []ResourceVulnerabilitiesImagesItem   `json:"images,omitempty"`
+	Findings  []ResourceVulnerabilitiesFindingsItem `json:"findings,omitempty"`
+	// (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
+	Pagination *ResourceVulnerabilitiesPagination `json:"pagination,omitempty"`
 }
 
 // ResourceVulnerabilitiesImagesItem is part of the Coolify API.
@@ -728,7 +866,7 @@ type ResourceVulnerabilitiesFindingsItem struct {
 	OwnerUUID   *string `json:"owner_uuid,omitempty"`
 }
 
-// ResourceVulnerabilitiesPagination is part of the Coolify API.
+// (Coolify 4.7.13; not in the 4.8.0-rc.2 documentation.)
 type ResourceVulnerabilitiesPagination struct {
 	Page    *int `json:"page,omitempty"`
 	PerPage *int `json:"per_page,omitempty"`
@@ -789,9 +927,11 @@ type ScheduledTaskExecution struct {
 	UpdatedAt *string `json:"updated_at,omitempty"`
 }
 
-// The secret manager source of an application, service, or database. Routes start with the resource type (`applications`, `services`, `databases`), so tokens limited to some resources can use them.
+// A secret manager source of an application, service, or database. A resource can have several named sources: variables reference the `default` source as {{vault.KEY}} and other sources as {{vault.<name>.KEY}}. Routes start with the resource type (`applications`, `services`, `databases`), so tokens limited to some resources can use them.
 type SecretManagerSource struct {
-	Linked *bool `json:"linked,omitempty"`
+	// Name of the source that the other fields describe.
+	Name   *string `json:"name,omitempty"`
+	Linked *bool   `json:"linked,omitempty"`
 	// Nullable.
 	IntegrationTokenUUID *string `json:"integration_token_uuid,omitempty"`
 	// One of: doppler, infisical, vault, None. Nullable.
@@ -799,6 +939,8 @@ type SecretManagerSource struct {
 	// Doppler: project, config. Infisical: project_id, environment, secret_path. Vault: mount, path. Nullable.
 	Settings        json.RawMessage                          `json:"settings,omitempty"`
 	AvailableTokens []SecretManagerSourceAvailableTokensItem `json:"available_tokens,omitempty"`
+	// All sources of the resource, sorted by name.
+	Sources []SecretManagerSourceSourcesItem `json:"sources,omitempty"`
 }
 
 // SecretManagerSourceAvailableTokensItem is part of the Coolify API.
@@ -806,6 +948,15 @@ type SecretManagerSourceAvailableTokensItem struct {
 	UUID     *string `json:"uuid,omitempty"`
 	Name     *string `json:"name,omitempty"`
 	Provider *string `json:"provider,omitempty"`
+}
+
+// SecretManagerSourceSourcesItem is part of the Coolify API.
+type SecretManagerSourceSourcesItem struct {
+	Name                 *string `json:"name,omitempty"`
+	IntegrationTokenUUID *string `json:"integration_token_uuid,omitempty"`
+	Provider             *string `json:"provider,omitempty"`
+	// Nullable.
+	Settings json.RawMessage `json:"settings,omitempty"`
 }
 
 // Security status of a resource from image scanning.
@@ -891,23 +1042,22 @@ type ServerSetting struct {
 	// One of: deployment, build, both.
 	ServerRole *string `json:"server_role,omitempty"`
 	// Deprecated: use server_role instead. true when server_role is build.
-	IsBuildServer               *bool `json:"is_build_server,omitempty"`
-	IsCloudflareTunnel          *bool `json:"is_cloudflare_tunnel,omitempty"`
-	IsJumpServer                *bool `json:"is_jump_server,omitempty"`
-	IsLogdrainAxiomEnabled      *bool `json:"is_logdrain_axiom_enabled,omitempty"`
-	IsLogdrainCloudwatchEnabled *bool `json:"is_logdrain_cloudwatch_enabled,omitempty"`
-	IsLogdrainCustomEnabled     *bool `json:"is_logdrain_custom_enabled,omitempty"`
-	IsLogdrainNewrelicEnabled   *bool `json:"is_logdrain_newrelic_enabled,omitempty"`
-	IsMetricsEnabled            *bool `json:"is_metrics_enabled,omitempty"`
-	IsTrafficAnalyticsEnabled   *bool `json:"is_traffic_analytics_enabled,omitempty"`
-	TrafficTopn                 *int  `json:"traffic_topn,omitempty"`
-	TrafficSampleThreshold      *int  `json:"traffic_sample_threshold,omitempty"`
-	TrafficRetention1hDays      *int  `json:"traffic_retention_1h_days,omitempty"`
-	TrafficRetention1dDays      *int  `json:"traffic_retention_1d_days,omitempty"`
-	IsGeoipEnabled              *bool `json:"is_geoip_enabled,omitempty"`
-	GeoipRefreshDays            *int  `json:"geoip_refresh_days,omitempty"`
+	IsBuildServer             *bool `json:"is_build_server,omitempty"`
+	IsCloudflareTunnel        *bool `json:"is_cloudflare_tunnel,omitempty"`
+	IsJumpServer              *bool `json:"is_jump_server,omitempty"`
+	IsMetricsEnabled          *bool `json:"is_metrics_enabled,omitempty"`
+	IsTrafficAnalyticsEnabled *bool `json:"is_traffic_analytics_enabled,omitempty"`
+	TrafficTopn               *int  `json:"traffic_topn,omitempty"`
+	TrafficSampleThreshold    *int  `json:"traffic_sample_threshold,omitempty"`
+	TrafficRetention1hDays    *int  `json:"traffic_retention_1h_days,omitempty"`
+	TrafficRetention1dDays    *int  `json:"traffic_retention_1d_days,omitempty"`
+	IsGeoipEnabled            *bool `json:"is_geoip_enabled,omitempty"`
+	GeoipRefreshDays          *int  `json:"geoip_refresh_days,omitempty"`
 	// One of: full, anonymized, off.
-	TrafficIPMode *string `json:"traffic_ip_mode,omitempty"`
+	TrafficIPMode           *string `json:"traffic_ip_mode,omitempty"`
+	LogArchiveMaxFileMb     *int    `json:"log_archive_max_file_mb,omitempty"`
+	LogArchiveMaxTotalMb    *int    `json:"log_archive_max_total_mb,omitempty"`
+	LogArchiveRetentionDays *int    `json:"log_archive_retention_days,omitempty"`
 	// Traefik certificate resolver for generated HTTPS routers. Null when the proxy uses its own certificates. Nullable.
 	TraefikCertificateResolver *string `json:"traefik_certificate_resolver,omitempty"`
 	// Public IPv4 address that DNS records of resources on this server point to. Null uses the server IP. Nullable.
@@ -931,21 +1081,44 @@ type ServerSetting struct {
 	// SHA256 fingerprints of the host key that did not match.
 	SSHHostKeyPendingFingerprints []string `json:"ssh_host_key_pending_fingerprints,omitempty"`
 	IsSentinelEnabled             *bool    `json:"is_sentinel_enabled,omitempty"`
-	IsSwarmManager                *bool    `json:"is_swarm_manager,omitempty"`
-	IsSwarmWorker                 *bool    `json:"is_swarm_worker,omitempty"`
-	IsTerminalEnabled             *bool    `json:"is_terminal_enabled,omitempty"`
-	IsUsable                      *bool    `json:"is_usable,omitempty"`
-	LogdrainAxiomAPIKey           *string  `json:"logdrain_axiom_api_key,omitempty"`
-	LogdrainAxiomDatasetName      *string  `json:"logdrain_axiom_dataset_name,omitempty"`
-	// Base domain of the Axiom edge deployment, for example us-east-1.aws.edge.axiom.co or eu-central-1.aws.edge.axiom.co.
-	LogdrainAxiomDomain               *string `json:"logdrain_axiom_domain,omitempty"`
-	LogdrainCloudwatchRegion          *string `json:"logdrain_cloudwatch_region,omitempty"`
-	LogdrainCloudwatchGroup           *string `json:"logdrain_cloudwatch_group,omitempty"`
+	// Coolify reads Sentinel reports over SSH instead of Sentinel pushing them.
+	IsSentinelPullEnabled *bool `json:"is_sentinel_pull_enabled,omitempty"`
+	IsSwarmManager        *bool `json:"is_swarm_manager,omitempty"`
+	IsSwarmWorker         *bool `json:"is_swarm_worker,omitempty"`
+	IsTerminalEnabled     *bool `json:"is_terminal_enabled,omitempty"`
+	// Sentinel keeps the logs of containers after they are removed.
+	IsContainerLogArchiveEnabled *bool `json:"is_container_log_archive_enabled,omitempty"`
+	IsUsable                     *bool `json:"is_usable,omitempty"`
+	// The active log drain, or null when no log drain is enabled. One of: newrelic, axiom, cloudwatch, custom. Nullable.
+	LogdrainType *string `json:"logdrain_type,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	IsLogdrainNewrelicEnabled *bool `json:"is_logdrain_newrelic_enabled,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	IsLogdrainAxiomEnabled *bool `json:"is_logdrain_axiom_enabled,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	IsLogdrainCustomEnabled *bool `json:"is_logdrain_custom_enabled,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead.
+	IsLogdrainCloudwatchEnabled *bool `json:"is_logdrain_cloudwatch_enabled,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainNewrelicLicenseKey *string `json:"logdrain_newrelic_license_key,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainNewrelicBaseURI *string `json:"logdrain_newrelic_base_uri,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainAxiomDatasetName *string `json:"logdrain_axiom_dataset_name,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainAxiomAPIKey *string `json:"logdrain_axiom_api_key,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainAxiomDomain *string `json:"logdrain_axiom_domain,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainCustomConfig *string `json:"logdrain_custom_config,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainCustomConfigParser *string `json:"logdrain_custom_config_parser,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainCloudwatchRegion *string `json:"logdrain_cloudwatch_region,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
+	LogdrainCloudwatchGroup *string `json:"logdrain_cloudwatch_group,omitempty"`
+	// Deprecated: use logdrain_type and the /servers/{uuid}/log-drains endpoint instead. Nullable.
 	LogdrainCloudwatchStreamPrefix    *string `json:"logdrain_cloudwatch_stream_prefix,omitempty"`
-	LogdrainCustomConfig              *string `json:"logdrain_custom_config,omitempty"`
-	LogdrainCustomConfigParser        *string `json:"logdrain_custom_config_parser,omitempty"`
-	LogdrainNewrelicBaseURI           *string `json:"logdrain_newrelic_base_uri,omitempty"`
-	LogdrainNewrelicLicenseKey        *string `json:"logdrain_newrelic_license_key,omitempty"`
 	SentinelMetricsHistoryDays        *int    `json:"sentinel_metrics_history_days,omitempty"`
 	SentinelMetricsRefreshRateSeconds *int    `json:"sentinel_metrics_refresh_rate_seconds,omitempty"`
 	SentinelToken                     *string `json:"sentinel_token,omitempty"`
@@ -1152,7 +1325,8 @@ type VolumeBackupScheduleRequest struct {
 
 // VolumeBackupScheduleResponse is part of the Coolify API.
 type VolumeBackupScheduleResponse struct {
-	UUID        *string `json:"uuid,omitempty"`
+	UUID *string `json:"uuid,omitempty"`
+	// Only in the response of a create or replace.
 	Message     *string `json:"message,omitempty"`
 	StorageUUID *string `json:"storage_uuid,omitempty"`
 	// One of: persistent, directory.

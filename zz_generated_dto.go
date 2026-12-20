@@ -42,9 +42,9 @@ type PrivateKey struct {
 	PublicKey *string `json:"public_key,omitempty"`
 	// The fingerprint of the private key.
 	Fingerprint *string `json:"fingerprint,omitempty"`
-	// The type of the key. Null when the key cannot be loaded. One of: ed25519, ecdsa, rsa, dsa. Nullable.
+	// The type of the key. Null when the key cannot be loaded. One of: ed25519, ecdsa, rsa, dsa, mldsa44-ed25519. Nullable.
 	KeyType *string `json:"key_type,omitempty"`
-	// The size of the key in bits. Null when the key cannot be loaded. Nullable.
+	// The size of the key in bits. Null when the key cannot be loaded, and for mldsa44-ed25519 keys. Nullable.
 	KeyBits *int `json:"key_bits,omitempty"`
 	// True for RSA keys with fewer than 3072 bits and for DSA keys. Rotate these keys.
 	IsWeak *bool `json:"is_weak,omitempty"`

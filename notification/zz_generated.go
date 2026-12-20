@@ -110,6 +110,50 @@ func (x *NotificationInstance) UpdatePushover(ctx context.Context) error {
 	return x.client.Do(ctx, "PATCH", "notifications/pushover", nil, nil, nil)
 }
 
+// GetNtfy get the current team Ntfy notification settings. Encrypted secrets are only returned when the token has `read:sensitive` (or `root`) and the user is a team admin/owner.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/notifications/ntfy (operationId: get-current-team-ntfy-notifications)
+func (x *NotificationInstance) GetNtfy(ctx context.Context) (json.RawMessage, error) {
+	var out json.RawMessage
+	if err := x.client.Do(ctx, "GET", "notifications/ntfy", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateNtfy update the current team Ntfy notification settings.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// PATCH /api/v1/notifications/ntfy (operationId: update-current-team-ntfy-notifications)
+func (x *NotificationInstance) UpdateNtfy(ctx context.Context) error {
+	return x.client.Do(ctx, "PATCH", "notifications/ntfy", nil, nil, nil)
+}
+
+// GetGotify get the current team Gotify notification settings. Encrypted secrets are only returned when the token has `read:sensitive` (or `root`) and the user is a team admin/owner.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// GET /api/v1/notifications/gotify (operationId: get-current-team-gotify-notifications)
+func (x *NotificationInstance) GetGotify(ctx context.Context) (json.RawMessage, error) {
+	var out json.RawMessage
+	if err := x.client.Do(ctx, "GET", "notifications/gotify", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateGotify update the current team Gotify notification settings.
+//
+// Requires Coolify 4.8.0-rc.2 or later.
+//
+// PATCH /api/v1/notifications/gotify (operationId: update-current-team-gotify-notifications)
+func (x *NotificationInstance) UpdateGotify(ctx context.Context) error {
+	return x.client.Do(ctx, "PATCH", "notifications/gotify", nil, nil, nil)
+}
+
 // GetWebhook get the current team webhook notification settings. Encrypted secrets are only returned when the token has `read:sensitive` (or `root`) and the user is a team admin/owner.
 //
 // GET /api/v1/notifications/webhook (operationId: get-current-team-webhook-notifications)

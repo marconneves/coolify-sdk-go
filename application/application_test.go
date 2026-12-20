@@ -2,6 +2,9 @@ package application
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/marconneves/coolify-sdk-go/client"
@@ -192,5 +195,34 @@ func TestDeleteEnv(t *testing.T) {
 	}
 	if err := a.DeleteEnv(ctx, "app-1", ""); err == nil {
 		t.Fatal("empty env uuid must fail")
+	}
+}
+
+func TestUploadStaticSiteArchiveFile(t *testing.T) {
+	a, hits := newTestApp(t, tu.Expect{Method: "POST", Path: "/api/v1/applications/archive/uploads", Status: 201, AnyBody: true,
+		Response: `{"upload_id":"u","size":3,"sha":"abc"}`})
+	res, err := a.UploadStaticSiteArchiveFile(ctx, "u", "site.tgz", strings.NewReader("abc"), 3, 0, "app-1")
+	if err != nil || res.SHA != "abc" || *hits != 1 {
+		t.Fatalf("res=%v err=%v hits=%d", res, err, *hits)
+	}
+}
+
+func TestListWithParams(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/applications" || r.URL.RawQuery != "name=api&page=2&per_page=10&project_uuid=p" {
+			t.Errorf("got %s?%s", r.URL.Path, r.URL.RawQuery)
+		}
+		w.Header().Set("X-Total-Count", "11")
+		_, _ = w.Write([]byte(`[{"uuid":"x"}]`))
+	}))
+	defer srv.Close()
+	inst := NewApplicationInstance(client.New(srv.URL, "t"))
+	cctx, info := client.CaptureResponse(context.Background())
+	res, err := inst.ListWithParams(cctx, &ListParams{ProjectUUID: "p", Name: "api", Page: 2, PerPage: 10})
+	if err != nil || len(res) != 1 {
+		t.Fatalf("res=%v err=%v", res, err)
+	}
+	if n, _ := info.TotalCount(); n != 11 {
+		t.Fatalf("total = %d", n)
 	}
 }
