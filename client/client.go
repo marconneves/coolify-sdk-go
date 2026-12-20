@@ -252,3 +252,18 @@ func EncodeRequest[T any](target *T) (*bytes.Buffer, error) {
 
 	return buf, nil
 }
+
+// IsEmptyJSONObject reports whether v is nil or encodes to an empty JSON
+// object ("{}"), i.e. a PATCH body with nothing to change. Coolify rejects
+// such bodies with 400 "Empty JSON.".
+func IsEmptyJSONObject(v any) (bool, error) {
+	if v == nil {
+		return true, nil
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return false, err
+	}
+	trimmed := bytes.TrimSpace(raw)
+	return bytes.Equal(trimmed, []byte("{}")) || bytes.Equal(trimmed, []byte("null")), nil
+}

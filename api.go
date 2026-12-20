@@ -1,59 +1,53 @@
 package coolify_sdk
 
 import (
-	"encoding/json"
+	"context"
+	"errors"
 
 	client "github.com/marconneves/coolify-sdk-go/client"
 )
 
+// ApiInstance provides the instance-wide endpoints (API toggle, MCP, version,
+// settings, audit events, resources, vulnerabilities, DNS zones).
 type ApiInstance struct {
 	client *client.Client
 }
 
+// EnableApiResponse is the message returned by the API toggle endpoints.
 type EnableApiResponse struct {
 	Message string `json:"message"`
 }
 
+// ErrEnableAPIRemoved is returned by Enable: the endpoint no longer exists.
+var ErrEnableAPIRemoved = errors.New("coolify: the API cannot be enabled through the API any more (GET /enable was removed); enable it in the Coolify UI under Settings > Advanced")
+
+// Enable used to call GET /api/v1/enable.
+//
+// Deprecated: the endpoint was removed from Coolify; this always returns
+// ErrEnableAPIRemoved without sending a request.
 func (a *ApiInstance) Enable() (*string, error) {
-	body, err := a.client.HttpRequest("enable", "GET")
-	if err != nil {
-		return nil, err
-	}
-
-	response := &EnableApiResponse{}
-	err = json.NewDecoder(body).Decode(response)
-	if err != nil {
-		return nil, err
-	}
-
-	var apiEnabled string
-	if response.Message == "API Enabled." {
-		apiEnabled = "success"
-	} else {
-		apiEnabled = "failure"
-	}
-
-	return &apiEnabled, nil
+	return nil, ErrEnableAPIRemoved
 }
 
+// Disable disables the API of the instance (root token only). It returns
+// "success" when the API acknowledged it.
+//
+// POST /api/v1/disable
 func (a *ApiInstance) Disable() (*string, error) {
-	body, err := a.client.HttpRequest("disable", "GET")
-	if err != nil {
-		return nil, err
-	}
+	return a.DisableWithContext(context.Background())
+}
 
+// DisableWithContext disables the API of the instance (root token only).
+//
+// POST /api/v1/disable
+func (a *ApiInstance) DisableWithContext(ctx context.Context) (*string, error) {
 	response := &EnableApiResponse{}
-	err = json.NewDecoder(body).Decode(response)
-	if err != nil {
+	if err := a.client.Do(ctx, "POST", "disable", nil, nil, response); err != nil {
 		return nil, err
 	}
-
-	var apiDisabled string
+	result := "failure"
 	if response.Message == "API disabled." {
-		apiDisabled = "success"
-	} else {
-		apiDisabled = "failure"
+		result = "success"
 	}
-
-	return &apiDisabled, nil
+	return &result, nil
 }

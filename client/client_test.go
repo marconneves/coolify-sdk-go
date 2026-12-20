@@ -30,9 +30,9 @@ func TestAPIErrorKeepsStatusAndBody(t *testing.T) {
 			body:    `{"message":"Invalid token.","docs":"https://coolify.io/docs/api-reference/authorization"}`,
 			message: "Invalid token.",
 		},
-		"401": {status: 401, body: `{"message":"Unauthenticated."}`, message: "Unauthenticated."},
-		"404": {status: 404, body: `{"message":"Application not found."}`, message: "Application not found."},
-		"405": {status: 405, body: `{"message":"This endpoint has changed to a POST request."}`, message: "This endpoint has changed to a POST request."},
+		"401":            {status: 401, body: `{"message":"Unauthenticated."}`, message: "Unauthenticated."},
+		"404":            {status: 404, body: `{"message":"Application not found."}`, message: "Application not found."},
+		"405":            {status: 405, body: `{"message":"This endpoint has changed to a POST request."}`, message: "This endpoint has changed to a POST request."},
 		"500 plain text": {status: 500, body: "boom"},
 	}
 
@@ -191,5 +191,28 @@ func TestDecodeStringFallback(t *testing.T) {
 	}
 	if s != "OK" {
 		t.Errorf("s = %q", s)
+	}
+}
+
+func TestIsEmptyJSONObject(t *testing.T) {
+	type dto struct {
+		Name *string `json:"name,omitempty"`
+	}
+	name := "x"
+	var nilDTO *dto
+	cases := map[string]struct {
+		in   any
+		want bool
+	}{
+		"nil":        {nil, true},
+		"typed nil":  {nilDTO, true},
+		"empty":      {&dto{}, true},
+		"with field": {&dto{Name: &name}, false},
+	}
+	for n, tc := range cases {
+		got, err := IsEmptyJSONObject(tc.in)
+		if err != nil || got != tc.want {
+			t.Errorf("%s: got %v, %v; want %v", n, got, err, tc.want)
+		}
 	}
 }
